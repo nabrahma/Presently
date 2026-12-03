@@ -38,12 +38,20 @@ function mount(route = '/') {
 /** Anchors on a fixed string rather than the date, which changes daily. */
 const onTodayScreen = () => screen.findByText('Least spare')
 
+/** Moves from the details step, past the semester dates, to the subjects. */
+async function reachSubjectsStep(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(await screen.findByRole('button', { name: /continue/i }))
+  // No dates, so the timetable applies every week whatever day the suite runs.
+  await user.click(await screen.findByRole('button', { name: /skip for now/i }))
+  await screen.findByRole('heading', { name: /add your subjects/i })
+}
+
 /** Runs setup and leaves the app on the daily check-in. */
 async function completeSetup(withSubject: boolean) {
   const user = userEvent.setup()
   mount('/onboarding')
 
-  await user.click(await screen.findByRole('button', { name: /continue/i }))
+  await reachSubjectsStep(user)
 
   if (withSubject) {
     await user.type(screen.getByLabelText(/subject name/i), 'Algorithms')
@@ -109,7 +117,7 @@ describe('subject validation', () => {
     const user = userEvent.setup()
     mount('/onboarding')
 
-    await user.click(await screen.findByRole('button', { name: /continue/i }))
+    await reachSubjectsStep(user)
     await user.type(screen.getByLabelText(/subject name/i), '   ')
     await user.click(screen.getByRole('button', { name: /add to list/i }))
 
@@ -120,7 +128,7 @@ describe('subject validation', () => {
     const user = userEvent.setup()
     mount('/onboarding')
 
-    await user.click(await screen.findByRole('button', { name: /continue/i }))
+    await reachSubjectsStep(user)
     await user.type(screen.getByLabelText(/subject name/i), 'Physics')
 
     const target = screen.getByLabelText(/^target$/i)

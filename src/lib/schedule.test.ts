@@ -78,6 +78,20 @@ describe('sessionsForDate', () => {
     expect(sessionsForDate([], [entry({ subjectId: 'gone' })], WEDNESDAY)).toHaveLength(0)
   })
 
+  it('skips the timetable on a day without classes but keeps what was marked', () => {
+    // A break or the vacation after a semester: nothing is expected, but a
+    // class that met anyway and was marked must stay visible and editable.
+    expect(sessionsForDate([subject()], [], WEDNESDAY, false)).toHaveLength(0)
+
+    const slots = sessionsForDate(
+      [subject({ schedule: [{ weekday: 3, sessionsPerDay: 2 }] })],
+      [entry({ sessionIndex: 2 })],
+      WEDNESDAY,
+      false
+    )
+    expect(slots.map((slot) => slot.sessionIndex)).toEqual([2])
+  })
+
   it('orders slots by subject name, then session', () => {
     const slots = sessionsForDate(
       [

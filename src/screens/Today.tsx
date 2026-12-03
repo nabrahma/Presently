@@ -1,6 +1,13 @@
-import { useMemo } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { CalendarCheck, ChevronRight } from 'lucide-react'
+import {
+  CalendarCheck,
+  CalendarClock,
+  CalendarRange,
+  ChevronRight,
+  Coffee,
+  GraduationCap
+} from 'lucide-react'
 import { Empty } from '../components/Empty'
 import { Gauge, Meter } from '../components/Gauge'
 import { DataRow, Panel, Readout, SectionHead } from '../components/Panel'
@@ -12,19 +19,32 @@ import {
   standings,
   type AttendanceStats
 } from '../lib/attendanceMath'
-import { formatDayMonth, formatWeekday, keyToDate } from '../lib/date'
+import { cn } from '../lib/cn'
+import { formatDayMonth, formatWeekday, keyToDate, shiftKey } from '../lib/date'
 import { sessionsForDate } from '../lib/schedule'
 import { useStore } from '../lib/store'
+import { ADD_TERM_PATH, dayStatus, hasClasses, termName, type DayStatus } from '../lib/term'
 import { useTodayKey } from '../lib/useTodayKey'
-import { SUBJECT_TYPE_LABELS, type AttendanceRecord } from '../types'
+import { SUBJECT_TYPE_LABELS, type AttendanceRecord, type Term } from '../types'
+
+const NO_TERMS: Term[] = []
 
 export function Today() {
-  const { subjects, records, setRecords } = useStore()
+  const { subjects, records, profile, setRecords } = useStore()
   const date = useTodayKey()
+  const terms = profile?.terms ?? NO_TERMS
 
   const active = useMemo(() => subjects.filter((subject) => !subject.isArchived), [subjects])
 
-  const sessions = useMemo(() => sessionsForDate(active, records, date), [active, records, date])
+  // A break or the vacation after a semester has no classes, whatever the
+  // weekly timetable says.
+  const status = useMemo(() => dayStatus(terms, date), [terms, date])
+  const teaching = hasClasses(status)
+
+  const sessions = useMemo(
+    () => sessionsForDate(active, records, date, teaching),
+    [active, records, date, teaching]
+  )
 
   const marked = useMemo(() => {
     const map = new Map<string, AttendanceRecord>()
@@ -131,7 +151,25 @@ export function Today() {
         </div>
 
         <div className="min-w-0 lg:flex-1">
-          <div className="mt-7 lg:mt-0">
+          {/* Without dates, every week on the timetable counts as a class week,
+              which is exactly how a finished semester kept filling this list. */}
+          {status.kind === 'unset' && active.length > 0 ? (
+            <Link
+              to={ADD_TERM_PATH}
+              className="mt-7 flex items-center gap-3 rounded-panel border border-dashed border-line px-4 py-3.5 active:opacity-60 lg:mt-0"
+            >
+              <CalendarRange size={16} strokeWidth={1.9} className="shrink-0 text-accent" />
+              <span className="min-w-0 flex-1">
+                <span className="block text-[0.82rem]">Add your semester dates</span>
+                <span className="mt-1 block text-[0.72rem] leading-snug text-ink-faint">
+                  So breaks and the end of term stop showing classes
+                </span>
+              </span>
+              <ChevronRight size={15} className="shrink-0 text-ink-faint" />
+            </Link>
+          ) : null}
+
+          <div className={cn('mt-7', status.kind === 'unset' && active.length > 0 ? null : 'lg:mt-0')}>
             <SectionHead
               label={`Today · ${sessions.length} ${sessions.length === 1 ? 'class' : 'classes'}`}
               action={
@@ -149,7 +187,11 @@ export function Today() {
               }
             />
 
-            {sessions.length === 0 ? (
+            {sessions.length === 0 && !teaching ? (
+              <div className="mt-4">
+                <NoClasses status={status} />
+              </div>
+            ) : sessions.length === 0 ? (
               <div className="mt-4">
                 <Empty
                   icon={<CalendarCheck size={18} strokeWidth={1.8} />}
@@ -244,6 +286,56 @@ export function Today() {
       </div>
     </>
   )
+}
+
+/** e.g. "Thursday 31 December", in the device's own date style. */
+const longDay = (key: string) => `${formatWeekday(keyToDate(key))} ${formatDayMonth(keyToDate(key))}`
+
+/**
+ * Today, when the term calendar says there are no classes: says why, and when
+ * they come back, instead of an empty list that looks like a fault.
+ */
+function NoClasses({ status }: { status: DayStatus }) {
+  let icon: ReactNode = <CalendarCheck size={18} strokeWidth={1.8} />
+  let title = 'No classes today'
+  let text = ''
+  let action: ReactNode = null
+
+  switch (status.kind) {
+    case 'break': {
+      const resume = shiftKey(status.pause.end, 1)
+      icon = <Coffee size={18} strokeWidth={1.8} />
+      title = status.pause.label
+      text =
+        resume <= status.term.end
+          ? `Classes resume ${longDay(resume)}.`
+          : `It runs to the end of ${termName(status.term)}.`
+      text += ' If a class does meet, mark it from the calendar.'
+      break
+    }
+    case 'after':
+      icon = <GraduationCap size={18} strokeWidth={1.8} />
+      title = 'Semester over'
+      text = `${termName(status.previous)} ended on ${longDay(status.previous.end)}. Add the next semester's dates when you have them.`
+      action = (
+        <Link to={ADD_TERM_PATH} className="btn-primary">
+          Add next semester
+        </Link>
+      )
+      break
+    case 'between':
+      icon = <GraduationCap size={18} strokeWidth={1.8} />
+      title = 'Between semesters'
+      text = `${termName(status.previous)} ended on ${longDay(status.previous.end)}. ${termName(status.next)} begins ${longDay(status.next.start)}.`
+      break
+    case 'before':
+      icon = <CalendarClock size={18} strokeWidth={1.8} />
+      title = 'Semester not started'
+      text = `${termName(status.next)} begins ${longDay(status.next.start)}.`
+      break
+  }
+
+  return <Empty icon={icon} title={title} text={text} action={action} />
 }
 
 /** The gauge readout for the subject that decides whether someone is safe. */

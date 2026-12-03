@@ -1,4 +1,5 @@
-import type { AppData } from '../types'
+import type { AppData, Profile } from '../types'
+import { sanitizeTerms } from './term'
 
 const VERSION = 'presently:v3'
 const LEGACY_PREFIX = 'presently-data-v2'
@@ -95,7 +96,11 @@ function reviveData(raw: string | null): AppData {
     const records = Array.isArray(parsed.records) ? parsed.records : []
 
     return {
-      profile: isRecordLike(parsed.profile) ? (parsed.profile as unknown as AppData['profile']) : null,
+      // A profile cached before terms existed has none; one hand-edited may
+      // hold anything. Either way the terms are rebuilt from what is usable.
+      profile: isRecordLike(parsed.profile)
+        ? { ...(parsed.profile as unknown as Profile), terms: sanitizeTerms(parsed.profile.terms) }
+        : null,
       subjects: subjects.filter(
         (item): item is AppData['subjects'][number] =>
           isRecordLike(item) && typeof item.id === 'string' && typeof item.name === 'string'

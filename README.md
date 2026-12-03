@@ -77,6 +77,8 @@ The calendar shows your whole term at a glance: a dot under every day, coloured 
 
 **Your targets, your timetable.** Set a target for each subject, with a separate timetable for lectures, labs and tutorials. Archive a subject when the term ends.
 
+**It knows when term is on.** Give each semester its first and last day of classes, plus any breaks such as exam weeks or a mid-semester break. Classes only appear on days they can actually happen, so the vacation after a semester no longer fills with classes nobody is taking. Today tells you when term starts again. ABV-IIITM Gwalior's published calendars are built in and take one tap. Semesters the institute has not published yet are estimated from the year before and marked as estimates. When you add the next semester, the last one's subjects can be archived in the same step.
+
 **Your data leaves with you.** Export everything to CSV whenever you like.
 
 <br />
@@ -142,7 +144,7 @@ npx supabase db push
 
 Then, under **Authentication → URL Configuration**, set your deployed URL as both the Site URL and an allowed redirect URL, and add `http://localhost:5173` for local development. Magic links will not return to the app without this.
 
-Migrations live in [supabase/migrations/](supabase/migrations/): the [initial schema](supabase/migrations/20260728_initial_schema.sql), then [constraints, triggers and indexes](supabase/migrations/20260729_harden_schema.sql).
+Migrations live in [supabase/migrations/](supabase/migrations/): the [initial schema](supabase/migrations/20260728_initial_schema.sql), then [constraints, triggers and indexes](supabase/migrations/20260729_harden_schema.sql), then [semester dates](supabase/migrations/20261203_semester_terms.sql). Apply migrations before deploying code that depends on them.
 
 ### Deploy
 
@@ -170,6 +172,7 @@ The test suite covers:
 - local dates across timezones and DST
 - CSV escaping and formula injection
 - timetable expansion when a schedule changes mid-term
+- semester dates: breaks, the gaps between terms, overlap checks, and projecting an institute calendar to later years
 - the sync path against a stand-in server, including expired tokens and tokens the database rejects as issued in the future
 - full render passes over onboarding, the daily check-in, validation, persistence and dialog focus
 

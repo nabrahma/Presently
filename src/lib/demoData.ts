@@ -100,7 +100,18 @@ export function demoData(): AppData {
       semester: 5,
       defaultTargetPercentage: 75,
       fullName: 'Demo',
-      onboarded: true
+      onboarded: true,
+      // Spans the generated history and runs on, so the schedule has a term
+      // to respect and Settings has one to show.
+      terms: [
+        {
+          id: 'demo-term',
+          label: 'Demo semester',
+          start,
+          end: shiftKey(today, 63),
+          breaks: []
+        }
+      ]
     },
     subjects,
     // Today stays unmarked so the daily check-in has something to do.

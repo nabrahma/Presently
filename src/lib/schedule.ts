@@ -14,11 +14,16 @@ export interface SessionSlot {
  * Records are folded in as well. A subject's timetable can change mid-semester,
  * and without this an already-marked class would quietly disappear from a past
  * day — visible in the totals but impossible to correct.
+ *
+ * `teaching` is false on a day the term calendar says has no classes: a break,
+ * or outside every term. The timetable is then skipped, but records are still
+ * folded in, so a class that did meet that day stays visible and editable.
  */
 export function sessionsForDate(
   subjects: Subject[],
   records: AttendanceRecord[],
-  dateKeyValue: string
+  dateKeyValue: string,
+  teaching = true
 ): SessionSlot[] {
   const weekday = keyToDate(dateKeyValue).getDay()
   const byId = new Map(subjects.map((subject) => [subject.id, subject]))
@@ -26,6 +31,7 @@ export function sessionsForDate(
   const seen = new Set<string>()
 
   for (const subject of subjects) {
+    if (!teaching) break
     if (subject.isArchived) continue
     const entry = subject.schedule.find((item) => item.weekday === weekday)
     if (!entry) continue

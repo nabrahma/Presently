@@ -1,22 +1,118 @@
-import { useState, type ReactNode } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
-import { Check, Download, LogOut, Smartphone, Trash2 } from 'lucide-react'
+import { Check, ChevronRight, Download, LogOut, Smartphone, Trash2 } from 'lucide-react'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { DataRow, Panel, SectionHead } from '../components/Panel'
 import { ScreenHead } from '../components/Shell'
+import { Sheet } from '../components/Sheet'
+import { TermForm } from '../components/TermForm'
+import { instituteCalendar, presetDraft, suggestPreset } from '../lib/academicCalendar'
 import { buildCsv, downloadCsv } from '../lib/csv'
 import { cn } from '../lib/cn'
-import { todayKey } from '../lib/date'
+import { formatRange, todayKey } from '../lib/date'
+import { createId } from '../lib/storage'
 import { useStore } from '../lib/store'
+import { termName, termPhase, type TermDraft } from '../lib/term'
 import { useInstallPrompt } from '../lib/useInstallPrompt'
-import { BRANCHES, MAX_SEMESTER, MAX_TARGET, MIN_SEMESTER, MIN_TARGET } from '../types'
+import { useTodayKey } from '../lib/useTodayKey'
+import {
+  BRANCHES,
+  MAX_SEMESTER,
+  MAX_TARGET,
+  MIN_SEMESTER,
+  MIN_TARGET,
+  type Term
+} from '../types'
+
+const PHASE_LABEL = { current: 'Now', upcoming: 'Next', ended: 'Ended' } as const
 
 export function Settings() {
   const navigate = useNavigate()
-  const { profile, subjects, records, email, isDemo, cloud, saveProfile, clearAllData, signOut } =
-    useStore()
+  const {
+    profile,
+    subjects,
+    records,
+    email,
+    isDemo,
+    cloud,
+    saveProfile,
+    saveTerms,
+    updateSubject,
+    clearAllData,
+    signOut
+  } = useStore()
   const { canInstall, installed, install } = useInstallPrompt()
+  const today = useTodayKey()
+  const [searchParams, setSearchParams] = useSearchParams()
+
+  /* --- semesters --------------------------------------------------------- */
+
+  const terms = useMemo(() => profile?.terms ?? [], [profile])
+  const presets = useMemo(() => instituteCalendar(today), [today])
+  const active = useMemo(() => subjects.filter((subject) => !subject.isArchived), [subjects])
+
+  // Kept apart from `open` so the form stays rendered while the sheet closes.
+  const [termSheetOpen, setTermSheetOpen] = useState(false)
+  const [editingTerm, setEditingTerm] = useState<Term | null>(null)
+  const [termFormKey, setTermFormKey] = useState(0)
+
+  const openTerm = (term: Term | null) => {
+    setEditingTerm(term)
+    setTermFormKey((value) => value + 1)
+    setTermSheetOpen(true)
+  }
+
+  // Prompts elsewhere in the app link here with the add form already open.
+  useEffect(() => {
+    if (searchParams.get('semester') !== 'new') return
+    openTerm(null)
+    setSearchParams(
+      (params) => {
+        params.delete('semester')
+        return params
+      },
+      { replace: true }
+    )
+  }, [searchParams, setSearchParams])
+
+  const suggestion = useMemo(() => suggestPreset(presets, terms, today), [presets, terms, today])
+
+  // Subjects that already have attendance belong to an earlier semester, so a
+  // new one starting in the future most likely replaces them.
+  const activeHaveHistory = useMemo(() => {
+    const ids = new Set(active.map((subject) => subject.id))
+    return records.some((record) => ids.has(record.subjectId))
+  }, [active, records])
+
+  const saveTerm = async (draft: TermDraft, { archive }: { archive: boolean }) => {
+    const term: Term = { ...draft, id: editingTerm?.id ?? createId() }
+    const next = editingTerm
+      ? terms.map((item) => (item.id === term.id ? term : item))
+      : [...terms, term]
+
+    await saveTerms(next)
+
+    const archived = archive ? active : []
+    for (const subject of archived) await updateSubject(subject.id, { isArchived: true })
+
+    setTermSheetOpen(false)
+    if (archived.length > 0) {
+      toast.success(`${termName(term)} added`, {
+        description: `${archived.length} ${archived.length === 1 ? 'subject' : 'subjects'} archived`,
+        action: { label: 'Add subjects', onClick: () => navigate('/subjects') }
+      })
+    } else {
+      toast.success(editingTerm ? 'Semester updated' : `${termName(term)} added`)
+    }
+  }
+
+  const removeTerm = async () => {
+    if (!editingTerm) return
+    await saveTerms(terms.filter((item) => item.id !== editingTerm.id))
+    setTermSheetOpen(false)
+    toast.success(`${termName(editingTerm)} removed`)
+  }
 
   const [branch, setBranch] = useState(profile?.branch ?? BRANCHES[0])
   const [semester, setSemester] = useState(String(profile?.semester ?? 1))
@@ -73,6 +169,7 @@ export function Settings() {
       {/* Two independent groups, so they sit side by side rather than making
           a wide screen scroll for no reason. */}
       <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-8">
+      <div>
       <Panel className="px-5 py-5">
         <p className="label mb-4">Defaults</p>
 
@@ -151,6 +248,52 @@ export function Settings() {
         </div>
       </Panel>
 
+      <div className="mt-7">
+        <SectionHead
+          label="Semesters"
+          action={
+            <button
+              type="button"
+              onClick={() => openTerm(null)}
+              className="font-mono text-[0.65rem] tracking-[0.1em] text-accent uppercase active:opacity-60"
+            >
+              +Add
+            </button>
+          }
+        />
+
+        {terms.length === 0 ? (
+          <p className="py-4 text-[0.78rem] leading-relaxed text-ink-faint">
+            No dates yet, so every week on your timetable counts as a class week: breaks, exam
+            weeks and vacations included.
+          </p>
+        ) : (
+          [...terms].reverse().map((term) => {
+            const phase = termPhase(term, today)
+            const breakCount = term.breaks.length
+            return (
+              <DataRow key={term.id} onClick={() => openTerm(term)} className="hover-row md:px-2">
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-mono text-[0.82rem] tracking-[0.02em] text-ink uppercase">
+                    {termName(term)}
+                  </span>
+                  <span className="mt-1 block truncate font-mono text-[0.6rem] tracking-[0.08em] text-ink-faint uppercase">
+                    {formatRange(term.start, term.end)}
+                    {breakCount > 0 ? ` · ${breakCount} ${breakCount === 1 ? 'break' : 'breaks'}` : ''}
+                    {term.estimated ? ' · estimated' : ''}
+                  </span>
+                </span>
+                <span className={cn('label shrink-0', phase === 'current' && 'text-accent')}>
+                  {PHASE_LABEL[phase]}
+                </span>
+                <ChevronRight size={15} className="shrink-0 text-ink-faint" />
+              </DataRow>
+            )
+          })
+        )}
+      </div>
+      </div>
+
       <div className="mt-7 lg:mt-0">
         <SectionHead label="Data" />
 
@@ -208,6 +351,39 @@ export function Settings() {
       <p className="mt-8 text-center font-mono text-[0.6rem] leading-relaxed tracking-[0.08em] text-ink-faint uppercase">
         Only present and absent count
       </p>
+
+      <Sheet
+        open={termSheetOpen}
+        onClose={() => setTermSheetOpen(false)}
+        title={editingTerm ? 'Edit semester' : 'Add semester'}
+        description={
+          editingTerm ? undefined : 'Classes appear only between these dates, and never in a break.'
+        }
+      >
+        <TermForm
+          key={termFormKey}
+          initial={editingTerm ?? (suggestion ? presetDraft(suggestion) : undefined)}
+          others={terms.filter((item) => item.id !== editingTerm?.id)}
+          presets={editingTerm ? [] : presets}
+          today={today}
+          archivable={editingTerm ? 0 : active.length}
+          archiveByDefault={activeHaveHistory}
+          submitLabel={editingTerm ? 'Save changes' : 'Add semester'}
+          onSubmit={saveTerm}
+          onCancel={() => setTermSheetOpen(false)}
+        />
+
+        {editingTerm ? (
+          <div className="mt-7 border-t border-line pt-6">
+            <button type="button" className="btn-danger w-full" onClick={() => void removeTerm()}>
+              <Trash2 size={14} /> Remove semester
+            </button>
+            <p className="mt-3 text-[0.72rem] leading-relaxed text-ink-faint">
+              Only the dates go. Attendance you marked in this semester stays.
+            </p>
+          </div>
+        ) : null}
+      </Sheet>
 
       <ConfirmDialog
         open={confirmSignOut}

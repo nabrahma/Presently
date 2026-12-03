@@ -1,5 +1,15 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { dateKey, isFutureKey, isValidDateKey, keyToDate, shiftKey, todayKey } from './date'
+import {
+  dateKey,
+  daysBetween,
+  formatRange,
+  isFutureKey,
+  isValidDateKey,
+  keyToDate,
+  monthSpan,
+  shiftKey,
+  todayKey
+} from './date'
 
 afterEach(() => {
   vi.useRealTimers()
@@ -82,5 +92,35 @@ describe('isFutureKey', () => {
     expect(isFutureKey('2026-07-29')).toBe(false)
     expect(isFutureKey('2026-07-30')).toBe(true)
     expect(isFutureKey('2026-07-28')).toBe(false)
+  })
+})
+
+describe('daysBetween', () => {
+  it('counts whole days in either direction', () => {
+    expect(daysBetween('2026-07-27', '2027-07-26')).toBe(364)
+    expect(daysBetween('2026-12-31', '2026-12-01')).toBe(-30)
+    expect(daysBetween('2028-02-28', '2028-03-01')).toBe(2)
+  })
+})
+
+describe('formatRange', () => {
+  it('names the year once when both ends share it', () => {
+    expect(formatRange('2026-07-27', '2026-11-20')).toBe('27 Jul – 20 Nov 2026')
+  })
+
+  it('names both years across a new year', () => {
+    expect(formatRange('2026-12-31', '2027-04-20')).toBe('31 Dec 2026 – 20 Apr 2027')
+  })
+
+  it('collapses a single day', () => {
+    expect(formatRange('2026-11-20', '2026-11-20')).toBe('20 Nov 2026')
+  })
+})
+
+describe('monthSpan', () => {
+  it('names the months a term covers', () => {
+    expect(monthSpan('2026-07-27', '2026-11-20')).toBe('Jul–Nov 2026')
+    expect(monthSpan('2026-12-31', '2027-04-20')).toBe('Dec 2026–Apr 2027')
+    expect(monthSpan('2026-03-01', '2026-03-20')).toBe('Mar 2026')
   })
 })

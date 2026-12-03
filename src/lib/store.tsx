@@ -16,7 +16,8 @@ import type {
   AttendanceStatus,
   Profile,
   ScheduleItem,
-  Subject
+  Subject,
+  Term
 } from '../types'
 import { MAX_SEMESTER, MAX_TARGET, MIN_SEMESTER, MIN_TARGET } from '../types'
 import {
@@ -44,6 +45,7 @@ import {
   type Outbox
 } from './storage'
 import { demoData } from './demoData'
+import { sanitizeTerms } from './term'
 
 type SubjectInput = Omit<Subject, 'id' | 'createdAt'>
 
@@ -65,7 +67,11 @@ interface Store extends AppData {
   online: boolean
   syncing: boolean
   pendingCount: number
-  saveProfile: (profile: Omit<Profile, 'id' | 'onboarded'> & { onboarded?: boolean }) => Promise<void>
+  saveProfile: (
+    profile: Omit<Profile, 'id' | 'onboarded' | 'terms'> & { onboarded?: boolean; terms?: Term[] }
+  ) => Promise<void>
+  /** Replaces the semester dates, keeping every other preference. */
+  saveTerms: (terms: Term[]) => Promise<void>
   addSubject: (subject: SubjectInput) => Promise<string>
   updateSubject: (id: string, changes: Partial<SubjectInput>) => Promise<void>
   deleteSubject: (id: string) => Promise<void>
@@ -140,7 +146,8 @@ function toProfile(row: Row): Profile {
     semester: clamp(Number(row.semester), MIN_SEMESTER, MAX_SEMESTER, 1),
     defaultTargetPercentage: clamp(Number(row.default_target_percentage), MIN_TARGET, MAX_TARGET, 75),
     // A row created by the signup trigger has neither field set.
-    onboarded: row.branch !== null && row.semester !== null
+    onboarded: row.branch !== null && row.semester !== null,
+    terms: sanitizeTerms(row.terms)
   }
 }
 
@@ -746,7 +753,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         branch: input.branch,
         semester: clamp(input.semester, MIN_SEMESTER, MAX_SEMESTER, 1),
         defaultTargetPercentage: clamp(input.defaultTargetPercentage, MIN_TARGET, MAX_TARGET, 75),
-        onboarded: input.onboarded ?? true
+        onboarded: input.onboarded ?? true,
+        // Saving other preferences must not wipe the semester dates.
+        terms: sanitizeTerms(input.terms ?? dataRef.current.profile?.terms ?? [])
       }
 
       commitData((previous) => ({ ...previous, profile: next }))
@@ -765,6 +774,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (ok) markDirty((previous) => ({ ...previous, profile: false }))
     },
     [attempt, markDirty]
+  )
+
+  const saveTerms = useCallback<Store['saveTerms']>(
+    async (terms) => {
+      const current = dataRef.current.profile
+      if (!current) return
+      await saveProfile({ ...current, terms })
+    },
+    [saveProfile]
   )
 
   const addSubject = useCallback<Store['addSubject']>(
@@ -914,7 +932,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const reset = await withValidToken(client, () =>
         client
           .from('profiles')
-          .update({ branch: null, semester: null, default_target_percentage: 75 })
+          .update({ branch: null, semester: null, default_target_percentage: 75, terms: [] })
           .eq('id', uid)
       )
 
@@ -988,6 +1006,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       syncing,
       pendingCount: outboxSize(outbox),
       saveProfile,
+      saveTerms,
       addSubject,
       updateSubject,
       deleteSubject,
@@ -1012,6 +1031,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       refresh,
       removeRecord,
       saveProfile,
+      saveTerms,
       setRecords,
       signOut,
       startDemo,
@@ -1030,7 +1050,8 @@ async function pushProfileRemote(client: SupabaseClient, uid: string, profile: P
     full_name: profile.fullName ?? null,
     branch: profile.branch,
     semester: profile.semester,
-    default_target_percentage: profile.defaultTargetPercentage
+    default_target_percentage: profile.defaultTargetPercentage,
+    terms: profile.terms
   })
 }
 

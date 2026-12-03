@@ -50,6 +50,40 @@ export function shiftKey(key: string, days: number): string {
   return dateKey(date)
 }
 
+/** Whole calendar days from `from` to `to`; negative when `to` comes first. */
+export function daysBetween(from: string, to: string): number {
+  // Both are local noon, so a DST hour in between rounds away.
+  return Math.round((keyToDate(to).getTime() - keyToDate(from).getTime()) / 86_400_000)
+}
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
+/**
+ * e.g. "27 Jul – 20 Nov 2026", or "31 Dec 2026 – 20 Apr 2027" across a year.
+ *
+ * Fixed English, like the dates in a subject's history, because these sit in
+ * the same mono readouts and have to stay the same width on every device.
+ */
+export function formatRange(start: string, end: string): string {
+  const [startYear, startMonth, startDay] = start.split('-').map(Number)
+  const [endYear, endMonth, endDay] = end.split('-').map(Number)
+  const head = `${startDay} ${MONTHS[startMonth - 1]}`
+  const tail = `${endDay} ${MONTHS[endMonth - 1]} ${endYear}`
+  if (start === end) return tail
+  return startYear === endYear ? `${head} – ${tail}` : `${head} ${startYear} – ${tail}`
+}
+
+/** e.g. "Jul–Nov 2026", or "Dec 2026–Apr 2027": a name for a term nobody named. */
+export function monthSpan(start: string, end: string): string {
+  const [startYear, startMonth] = start.split('-').map(Number)
+  const [endYear, endMonth] = end.split('-').map(Number)
+  if (startYear !== endYear) {
+    return `${MONTHS[startMonth - 1]} ${startYear}–${MONTHS[endMonth - 1]} ${endYear}`
+  }
+  if (startMonth === endMonth) return `${MONTHS[startMonth - 1]} ${startYear}`
+  return `${MONTHS[startMonth - 1]}–${MONTHS[endMonth - 1]} ${endYear}`
+}
+
 /*
   The launch screen needs exactly two date labels. Intl is built into the
   browser and costs nothing to ship, which keeps the whole date library off

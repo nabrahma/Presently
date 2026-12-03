@@ -26,6 +26,8 @@ It deliberately excludes institution integrations, social features, notification
 | Persistent layout route for the shell | A wrapper each screen imports | A wrapper remounts the header and dock on every navigation, which is what makes a PWA read as a website. |
 | Pure, shared attendance module | Per-screen calculation | Guarantees every screen shows the same number and makes the formulas directly testable. |
 | Integer arithmetic in the maths module | Fractional target | `0.75 × 20` is `14.999999999999998` in floating point, which silently breaks the exactly-on-target case. |
+| Semester dates as a JSON column on the profile | A `terms` table | A person has a handful of terms, always read and written together. Riding on the profile row means they sync through the existing path with no new outbox kind, and the client sanitises them on the way in either way. |
+| Projected calendars in whole weeks | Same date next year | Classes begin on a weekday. A whole-week shift keeps a Monday start on a Monday. Taking the week count closest to the elapsed years stops drift from building up. |
 
 ## Interface
 
@@ -78,6 +80,16 @@ launch path. Access control has three distinct states — loading, unauthenticat
 The store holds one `AppData` value, persists it per account, and mirrors it into refs so background work reads committed state rather than a stale closure. Writes are optimistic; failures mark the entity dirty in an outbox and surface a toast. The outbox stores references rather than payloads, so replays always send current values.
 
 Timetable expansion is shared between the check-in and the calendar, and folds in records whose sessions no longer match the schedule — otherwise changing a timetable mid-term would hide already-marked classes from the only screen that can correct them.
+
+## Semesters
+
+A timetable says which weekdays a subject meets, not which weeks. On its own it kept producing classes through exam weeks, mid-semester breaks and the whole vacation after a semester ended. Terms supply the missing half. A date is either a teaching day, a break, or outside every term, and the timetable applies only on a teaching day. With no terms at all, every week counts, which is how the app behaved before terms existed.
+
+A term ends on its last day of classes, not its last exam, because attendance only concerns classes. Records are never filtered by term: a class that met on a break and was marked stays visible and counted. The calendar can show a day off's timetable on request, for exactly that case.
+
+ABV-IIITM Gwalior's published calendars live in `academicCalendar.ts`. Each one's mid-semester exam week and mid-semester break are entered as breaks. Later semesters are projected from the latest published one of the same kind, in whole weeks. The check that the method holds: moved forward one year, July 2026's calendar lands on 26 July 2027, the start the institute has since announced. A projected term is marked as an estimate in the form and in Settings.
+
+Adding a semester that starts in the future offers to archive the current subjects. It is ticked by default when those subjects already have attendance, because that means they belong to an earlier semester.
 
 ## Write durability
 

@@ -12,6 +12,34 @@ export interface Profile {
    * existing is not proof that setup finished. This flag is that proof.
    */
   onboarded: boolean
+  /**
+   * When classes actually run. Empty means no dates were given, and the
+   * timetable then applies to every week, as it did before terms existed.
+   */
+  terms: Term[]
+}
+
+/** A stretch inside a term with no regular classes: exams, a mid-sem break. */
+export interface TermBreak {
+  label: string
+  /** First day without classes, `yyyy-MM-dd`. */
+  start: string
+  /** Last day without classes, inclusive. */
+  end: string
+}
+
+/**
+ * One semester's teaching period. Only the days classes run matter for
+ * attendance, so `end` is the last day of classes rather than of exams.
+ */
+export interface Term {
+  id: string
+  label: string
+  start: string
+  end: string
+  breaks: TermBreak[]
+  /** Projected from an earlier year's calendar rather than published. */
+  estimated?: boolean
 }
 
 export interface ScheduleItem {
@@ -109,3 +137,8 @@ export const MAX_SEMESTER = 12
 export const MAX_SESSIONS_PER_DAY = 8
 export const MAX_SUBJECT_NAME_LENGTH = 80
 export const MAX_SUBJECT_CODE_LENGTH = 16
+export const MAX_TERM_LABEL_LENGTH = 40
+export const MAX_BREAKS_PER_TERM = 20
+export const MAX_TERMS = 40
+/** Room for a college that runs year-long courses; anything longer is a typo. */
+export const MAX_TERM_DAYS = 366

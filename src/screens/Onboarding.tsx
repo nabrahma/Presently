@@ -1,11 +1,17 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { motion } from 'motion/react'
 import { ArrowRight, Check, Trash2 } from 'lucide-react'
 import { Booting } from '../components/Booting'
 import { SubjectForm, type SubjectDraft } from '../components/SubjectForm'
+import { TermForm } from '../components/TermForm'
+import { currentOrNext, instituteCalendar, presetDraft } from '../lib/academicCalendar'
+import { formatRange } from '../lib/date'
 import { weeklyLoad } from '../lib/schedule'
+import { createId } from '../lib/storage'
 import { useStore } from '../lib/store'
+import { termName, type TermDraft } from '../lib/term'
+import { useTodayKey } from '../lib/useTodayKey'
 import {
   BRANCHES,
   MAX_SEMESTER,
@@ -15,6 +21,8 @@ import {
   WEEKDAY_LABELS,
   type Subject
 } from '../types'
+
+const STEPS = 3
 
 export function Onboarding() {
   const navigate = useNavigate()
@@ -26,6 +34,12 @@ export function Onboarding() {
   const [target, setTarget] = useState(String(profile?.defaultTargetPercentage ?? 75))
   const [drafts, setDrafts] = useState<SubjectDraft[]>([])
   const [busy, setBusy] = useState(false)
+
+  const today = useTodayKey()
+  const presets = useMemo(() => instituteCalendar(today), [today])
+  /** Undefined until the dates step is answered; null when it was skipped. */
+  const [term, setTerm] = useState<TermDraft | null | undefined>(undefined)
+  const [termFormKey, setTermFormKey] = useState(0)
 
   if (!hydrated) return <Booting />
   // Setup writes to an account, so it needs one. This route used to be open,
@@ -50,7 +64,8 @@ export function Onboarding() {
         branch,
         semester: parsedSemester,
         defaultTargetPercentage: parsedTarget,
-        onboarded: true
+        onboarded: true,
+        terms: term ? [{ ...term, id: createId() }] : []
       })
       // Sequential so each subject's schedule lands with it, and a failure
       // part-way through does not leave a half-written timetable.
@@ -76,13 +91,15 @@ export function Onboarding() {
               <span className="font-mono text-[0.9rem] tracking-[-0.02em]">Presently</span>
               <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-accent" />
             </div>
-            <span className="label">Step {step}/2</span>
+            <span className="label">
+              Step {step}/{STEPS}
+            </span>
           </div>
           <div className="h-px bg-line">
             <motion.div
               className="h-full bg-accent"
               initial={false}
-              animate={{ width: `${step * 50}%` }}
+              animate={{ width: `${(step / STEPS) * 100}%` }}
               transition={{ duration: 0.4, ease: [0.32, 0.72, 0, 1] }}
             />
           </div>
@@ -166,12 +183,68 @@ export function Onboarding() {
               <ArrowRight size={14} strokeWidth={2.2} />
             </button>
           </section>
+        ) : step === 2 ? (
+          <section>
+            <h1 className="text-[1.6rem] leading-tight tracking-[-0.02em]">
+              When does your semester run?
+            </h1>
+            <p className="mt-3 text-[0.86rem] leading-relaxed text-ink-muted">
+              Classes only show up between these dates, and never in a break. Without them, the
+              weeks after your semester ends still fill with classes.
+            </p>
+
+            <div className="mt-8">
+              <TermForm
+                key={termFormKey}
+                initial={
+                  term ??
+                  (() => {
+                    const preset = currentOrNext(presets, today)
+                    return preset ? presetDraft(preset) : undefined
+                  })()
+                }
+                others={[]}
+                presets={presets}
+                today={today}
+                submitLabel="Continue"
+                onSubmit={(draft) => {
+                  setTerm(draft)
+                  setStep(3)
+                }}
+              />
+            </div>
+
+            <div className="mt-4 space-y-3">
+              <button
+                type="button"
+                className="btn-secondary w-full"
+                onClick={() => {
+                  setTerm(null)
+                  setStep(3)
+                }}
+              >
+                Skip for now
+              </button>
+              <button
+                type="button"
+                className="mx-auto block font-mono text-[0.65rem] tracking-[0.08em] text-ink-muted uppercase active:opacity-60"
+                onClick={() => setStep(1)}
+              >
+                Back
+              </button>
+            </div>
+          </section>
         ) : (
           <section>
             <h1 className="text-[1.6rem] leading-tight tracking-[-0.02em]">Add your subjects</h1>
             <p className="mt-3 text-[0.86rem] leading-relaxed text-ink-muted">
               Pick the days each one meets. This is what fills your daily check-in.
             </p>
+            {term ? (
+              <p className="mt-3 font-mono text-[0.62rem] tracking-[0.08em] text-ink-faint uppercase">
+                {termName(term)} · {formatRange(term.start, term.end)}
+              </p>
+            ) : null}
 
             {drafts.length > 0 ? (
               <div className="mt-6 rounded-panel border border-line px-4">
@@ -237,7 +310,12 @@ export function Onboarding() {
               <button
                 type="button"
                 className="mx-auto block font-mono text-[0.65rem] tracking-[0.08em] text-ink-muted uppercase active:opacity-60"
-                onClick={() => setStep(1)}
+                onClick={() => {
+                  // Remount so the dates step shows what was chosen, not the
+                  // suggestion it started from.
+                  setTermFormKey((value) => value + 1)
+                  setStep(2)
+                }}
               >
                 Back
               </button>
