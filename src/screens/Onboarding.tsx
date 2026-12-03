@@ -1,8 +1,12 @@
 import { useMemo, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { motion } from 'motion/react'
-import { ArrowRight, Check, Trash2 } from 'lucide-react'
+import { ArrowRight, Check, ChevronLeft, Rocket, Trash2 } from 'lucide-react'
 import { Booting } from '../components/Booting'
+import { Hero, LoopArrow, type HeroLine } from '../components/Hero'
+import { Paper } from '../components/Panel'
+import { Wordmark } from '../components/Shell'
+import { Stamp } from '../components/Stamp'
 import { SubjectForm, type SubjectDraft } from '../components/SubjectForm'
 import { TermForm } from '../components/TermForm'
 import { currentOrNext, instituteCalendar, presetDraft } from '../lib/academicCalendar'
@@ -76,124 +80,138 @@ export function Onboarding() {
     }
   }
 
+  const heading = HEADINGS[step - 1]
+
   return (
     <div className="scroll-region h-full">
       <div
-        className="mx-auto flex min-h-full w-full max-w-[28rem] flex-col px-6"
+        className="mx-auto flex min-h-full w-full max-w-[30rem] flex-col px-3"
         style={{
-          paddingTop: 'max(1.5rem, env(safe-area-inset-top))',
-          paddingBottom: 'max(2rem, env(safe-area-inset-bottom))'
+          paddingTop: 'max(1.25rem, env(safe-area-inset-top))',
+          paddingBottom: 'max(1rem, env(safe-area-inset-bottom))'
         }}
       >
-        <div className="mb-8">
+        <div className="mb-8 px-2">
           <div className="mb-4 flex items-center justify-between">
-            <div className="flex items-baseline gap-2">
-              <span className="font-mono text-[0.9rem] tracking-[-0.02em]">Presently</span>
-              <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-accent" />
-            </div>
-            <span className="label">
+            <Wordmark />
+            <span className="text-[0.85rem] text-snow-muted italic">
               Step {step}/{STEPS}
             </span>
           </div>
-          <div className="h-px bg-line">
-            <motion.div
-              className="h-full bg-accent"
-              initial={false}
-              animate={{ width: `${(step / STEPS) * 100}%` }}
-              transition={{ duration: 0.4, ease: [0.32, 0.72, 0, 1] }}
-            />
+          {/* One segment per step, filled as each is passed. */}
+          <div className="grid grid-cols-3 gap-1.5">
+            {Array.from({ length: STEPS }, (_, index) => (
+              <div key={index} className="h-1 overflow-hidden rounded-full bg-night-line">
+                <motion.div
+                  className="h-full rounded-full bg-lime"
+                  initial={false}
+                  animate={{ width: index < step ? '100%' : '0%' }}
+                  transition={{ duration: 0.4, ease: [0.32, 0.72, 0, 1] }}
+                />
+              </div>
+            ))}
           </div>
         </div>
 
-        {step === 1 ? (
-          <section>
-            <h1 className="text-[1.6rem] leading-tight tracking-[-0.02em]">
-              A little about your term
-            </h1>
-            <p className="mt-3 text-[0.86rem] leading-relaxed text-ink-muted">
-              Used only to set sensible defaults. All of it can change later.
-            </p>
+        <div className="relative px-2">
+          <Hero title={heading.title} lines={heading.lines} max={3.6} eyebrow={heading.eyebrow} />
+          {step === 1 ? (
+            <>
+              <LoopArrow className="pointer-events-none absolute right-24 bottom-1 h-[4.5rem] w-14 text-snow md:right-28" />
+              <Stamp
+                text="Start"
+                tone="violet"
+                size={88}
+                icon={<Rocket size={19} strokeWidth={2} />}
+                className="absolute right-2 -bottom-9 z-20"
+              />
+            </>
+          ) : null}
+        </div>
 
-            <div className="mt-8 space-y-5">
-              <div>
-                <label className="label mb-2.5 block" htmlFor="onboard-branch">
-                  Branch
-                </label>
-                <select
-                  id="onboard-branch"
-                  className="field"
-                  value={branch}
-                  onChange={(event) => setBranch(event.target.value)}
-                >
-                  {BRANCHES.map((item) => (
-                    <option key={item} value={item}>
-                      {item}
-                    </option>
-                  ))}
-                </select>
+        <Paper className="flex-1" bodyClassName={step === 1 ? 'pt-14' : undefined}>
+          {step === 1 ? (
+            <section>
+              <p className="text-[0.92rem] leading-relaxed text-ink-muted">
+                Used only to set sensible defaults. All of it can change later.
+              </p>
+
+              <div className="mt-6 space-y-5">
+                <div>
+                  <label className="field-label" htmlFor="onboard-branch">
+                    Branch
+                  </label>
+                  <select
+                    id="onboard-branch"
+                    className="field"
+                    value={branch}
+                    onChange={(event) => setBranch(event.target.value)}
+                  >
+                    {BRANCHES.map((item) => (
+                      <option key={item} value={item}>
+                        {item}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="field-label" htmlFor="onboard-semester">
+                      Semester
+                    </label>
+                    <input
+                      id="onboard-semester"
+                      className="field"
+                      type="number"
+                      inputMode="numeric"
+                      min={MIN_SEMESTER}
+                      max={MAX_SEMESTER}
+                      value={semester}
+                      onChange={(event) => setSemester(event.target.value)}
+                    />
+                  </div>
+                  <div>
+                    <label className="field-label" htmlFor="onboard-target">
+                      Target
+                    </label>
+                    <input
+                      id="onboard-target"
+                      className="field"
+                      type="number"
+                      inputMode="numeric"
+                      min={MIN_TARGET}
+                      max={MAX_TARGET}
+                      value={target}
+                      onChange={(event) => setTarget(event.target.value)}
+                    />
+                  </div>
+                </div>
+
+                {!detailsValid ? (
+                  <p role="alert" className="text-[0.82rem] font-semibold text-coral-deep">
+                    Semester must be {MIN_SEMESTER}–{MAX_SEMESTER} and target {MIN_TARGET}–{MAX_TARGET}.
+                  </p>
+                ) : null}
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="label mb-2.5 block" htmlFor="onboard-semester">
-                    Semester
-                  </label>
-                  <input
-                    id="onboard-semester"
-                    className="field"
-                    type="number"
-                    inputMode="numeric"
-                    min={MIN_SEMESTER}
-                    max={MAX_SEMESTER}
-                    value={semester}
-                    onChange={(event) => setSemester(event.target.value)}
-                  />
-                </div>
-                <div>
-                  <label className="label mb-2.5 block" htmlFor="onboard-target">
-                    Target
-                  </label>
-                  <input
-                    id="onboard-target"
-                    className="field"
-                    type="number"
-                    inputMode="numeric"
-                    min={MIN_TARGET}
-                    max={MAX_TARGET}
-                    value={target}
-                    onChange={(event) => setTarget(event.target.value)}
-                  />
-                </div>
-              </div>
+              <button
+                type="button"
+                className="btn-primary mt-8 w-full"
+                disabled={!detailsValid}
+                onClick={() => setStep(2)}
+              >
+                Continue
+                <ArrowRight size={16} strokeWidth={2.4} />
+              </button>
+            </section>
+          ) : step === 2 ? (
+            <section>
+              <p className="mb-6 text-[0.92rem] leading-relaxed text-ink-muted">
+                Classes only show up between these dates, and never in a break. Without them, the
+                weeks after your semester ends still fill with classes.
+              </p>
 
-              {!detailsValid ? (
-                <p role="alert" className="text-[0.75rem] text-danger">
-                  Semester must be {MIN_SEMESTER}–{MAX_SEMESTER} and target {MIN_TARGET}–{MAX_TARGET}.
-                </p>
-              ) : null}
-            </div>
-
-            <button
-              type="button"
-              className="btn-primary mt-8 w-full"
-              disabled={!detailsValid}
-              onClick={() => setStep(2)}
-            >
-              Continue
-              <ArrowRight size={14} strokeWidth={2.2} />
-            </button>
-          </section>
-        ) : step === 2 ? (
-          <section>
-            <h1 className="text-[1.6rem] leading-tight tracking-[-0.02em]">
-              When does your semester run?
-            </h1>
-            <p className="mt-3 text-[0.86rem] leading-relaxed text-ink-muted">
-              Classes only show up between these dates, and never in a break. Without them, the
-              weeks after your semester ends still fill with classes.
-            </p>
-
-            <div className="mt-8">
               <TermForm
                 key={termFormKey}
                 initial={
@@ -212,117 +230,139 @@ export function Onboarding() {
                   setStep(3)
                 }}
               />
-            </div>
 
-            <div className="mt-4 space-y-3">
-              <button
-                type="button"
-                className="btn-secondary w-full"
-                onClick={() => {
-                  setTerm(null)
-                  setStep(3)
-                }}
-              >
-                Skip for now
-              </button>
-              <button
-                type="button"
-                className="mx-auto block font-mono text-[0.65rem] tracking-[0.08em] text-ink-muted uppercase active:opacity-60"
-                onClick={() => setStep(1)}
-              >
-                Back
-              </button>
-            </div>
-          </section>
-        ) : (
-          <section>
-            <h1 className="text-[1.6rem] leading-tight tracking-[-0.02em]">Add your subjects</h1>
-            <p className="mt-3 text-[0.86rem] leading-relaxed text-ink-muted">
-              Pick the days each one meets. This is what fills your daily check-in.
-            </p>
-            {term ? (
-              <p className="mt-3 font-mono text-[0.62rem] tracking-[0.08em] text-ink-faint uppercase">
-                {termName(term)} · {formatRange(term.start, term.end)}
-              </p>
-            ) : null}
-
-            {drafts.length > 0 ? (
-              <div className="mt-6 rounded-panel border border-line px-4">
-                {drafts.map((draft, index) => (
-                  <div
-                    key={`${draft.name}-${index}`}
-                    className="flex items-center gap-3 border-b border-line py-3 last:border-b-0"
-                  >
-                    <span
-                      aria-hidden
-                      className="h-7 w-[2px] shrink-0 rounded-full"
-                      style={{ backgroundColor: draft.color }}
-                    />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-[0.85rem]">{draft.name}</p>
-                      <p className="label mt-1.5">
-                        {draft.schedule.length > 0
-                          ? `${draft.schedule.map((item) => WEEKDAY_LABELS[item.weekday]).join(' ')} · ${weeklyLoad(draft as Subject)}/wk`
-                          : 'No days set'}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      aria-label={`Remove ${draft.name}`}
-                      onClick={() => setDrafts((list) => list.filter((_, position) => position !== index))}
-                      className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-ink-faint active:opacity-60"
-                    >
-                      <Trash2 size={14} />
-                    </button>
-                  </div>
-                ))}
+              <div className="mt-3 space-y-4">
+                <button
+                  type="button"
+                  className="btn-secondary w-full"
+                  onClick={() => {
+                    setTerm(null)
+                    setStep(3)
+                  }}
+                >
+                  Skip for now
+                </button>
+                <BackButton onClick={() => setStep(1)} />
               </div>
-            ) : null}
+            </section>
+          ) : (
+            <section>
+              <p className="text-[0.92rem] leading-relaxed text-ink-muted">
+                Pick the days each one meets. This is what fills your daily check-in.
+              </p>
+              {term ? (
+                <p className="mt-3 inline-flex items-center gap-2 rounded-full bg-mist px-3.5 py-1.5 text-[0.8rem] font-semibold">
+                  <span aria-hidden className="h-2 w-2 rounded-full bg-lime" />
+                  {termName(term)} · {formatRange(term.start, term.end)}
+                </p>
+              ) : null}
 
-            <div className="mt-5 rounded-panel border border-line p-5">
-              <SubjectForm
-                key={drafts.length}
-                submitLabel="Add to list"
-                defaultTarget={parsedTarget}
-                existingNames={drafts.map((draft) => draft.name)}
-                onSubmit={(draft) => setDrafts((list) => [...list, draft])}
-              />
-            </div>
+              {drafts.length > 0 ? (
+                <div className="mt-6 rounded-card bg-mist px-4">
+                  {drafts.map((draft, index) => (
+                    <div
+                      key={`${draft.name}-${index}`}
+                      className="flex items-center gap-3 border-b border-line-strong/40 py-3 last:border-b-0"
+                    >
+                      <span
+                        aria-hidden
+                        className="h-9 w-1.5 shrink-0 rounded-full"
+                        style={{ backgroundColor: draft.color }}
+                      />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-[0.98rem] font-bold tracking-[-0.015em]">{draft.name}</p>
+                        <p className="mt-0.5 text-[0.8rem] text-ink-muted italic">
+                          {draft.schedule.length > 0
+                            ? `${draft.schedule.map((item) => WEEKDAY_LABELS[item.weekday]).join(' ')} · ${weeklyLoad(draft as Subject)}/wk`
+                            : 'No days set'}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        aria-label={`Remove ${draft.name}`}
+                        onClick={() => setDrafts((list) => list.filter((_, position) => position !== index))}
+                        className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-ink-muted transition-colors hover:bg-paper active:opacity-60"
+                      >
+                        <Trash2 size={15} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              ) : null}
 
-            <div className="mt-7 space-y-3">
-              <button
-                type="button"
-                className="btn-primary w-full"
-                disabled={busy}
-                onClick={() => void finish()}
-              >
-                {busy ? (
-                  'Setting up'
-                ) : drafts.length > 0 ? (
-                  <>
-                    <Check size={14} strokeWidth={2.4} />
-                    Finish · {drafts.length}
-                  </>
-                ) : (
-                  'Skip for now'
-                )}
-              </button>
-              <button
-                type="button"
-                className="mx-auto block font-mono text-[0.65rem] tracking-[0.08em] text-ink-muted uppercase active:opacity-60"
-                onClick={() => {
-                  // Remount so the dates step shows what was chosen, not the
-                  // suggestion it started from.
-                  setTermFormKey((value) => value + 1)
-                  setStep(2)
-                }}
-              >
-                Back
-              </button>
-            </div>
-          </section>
-        )}
+              <div className="mt-5 rounded-card border-[1.5px] border-line p-5">
+                <SubjectForm
+                  key={drafts.length}
+                  submitLabel="Add to list"
+                  defaultTarget={parsedTarget}
+                  existingNames={drafts.map((draft) => draft.name)}
+                  onSubmit={(draft) => setDrafts((list) => [...list, draft])}
+                />
+              </div>
+
+              <div className="mt-7 space-y-4">
+                <button
+                  type="button"
+                  className="btn-primary w-full"
+                  disabled={busy}
+                  onClick={() => void finish()}
+                >
+                  {busy ? (
+                    'Setting up'
+                  ) : drafts.length > 0 ? (
+                    <>
+                      <Check size={16} strokeWidth={2.6} />
+                      Finish · {drafts.length}
+                    </>
+                  ) : (
+                    'Skip for now'
+                  )}
+                </button>
+                <BackButton
+                  onClick={() => {
+                    // Remount so the dates step shows what was chosen, not the
+                    // suggestion it started from.
+                    setTermFormKey((value) => value + 1)
+                    setStep(2)
+                  }}
+                />
+              </div>
+            </section>
+          )}
+        </Paper>
       </div>
     </div>
+  )
+}
+
+/** Each step's title: heavy and light words, as the hero sets them. */
+const HEADINGS: { title: string; eyebrow: string; lines: HeroLine[] }[] = [
+  {
+    title: 'A little about your term',
+    eyebrow: 'Welcome to Presently',
+    lines: [{ text: 'A little' }, { text: 'about your', light: true }, { text: 'term' }]
+  },
+  {
+    title: 'When does your semester run?',
+    eyebrow: 'Semester dates',
+    lines: [{ text: 'When does' }, { text: 'your semester', light: true }, { text: 'run?' }]
+  },
+  {
+    title: 'Add your subjects',
+    eyebrow: 'Last step',
+    lines: [{ text: 'Add your', light: true }, { text: 'subjects' }]
+  }
+]
+
+function BackButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      className="mx-auto flex items-center gap-1 text-[0.88rem] font-semibold text-ink-muted active:opacity-60"
+      onClick={onClick}
+    >
+      <ChevronLeft size={16} strokeWidth={2.4} />
+      Back
+    </button>
   )
 }

@@ -25,12 +25,13 @@ createRoot(container).render(
               // Toasts read from the app's tokens rather than shipping a
               // second palette that would ignore the theme.
               style: {
-                background: 'var(--color-elevated)',
-                color: 'var(--color-ink)',
-                border: '1px solid var(--color-line)',
-                borderRadius: '9999px',
-                fontFamily: 'var(--font-mono)',
-                fontSize: '0.78rem'
+                background: 'var(--color-night-raised)',
+                color: 'var(--color-snow)',
+                border: '1px solid var(--color-night-line)',
+                borderRadius: '1.25rem',
+                fontFamily: 'var(--font-sans)',
+                fontSize: '0.88rem',
+                fontWeight: 600
               }
             }}
           />

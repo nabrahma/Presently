@@ -1,12 +1,24 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { format } from 'date-fns'
-import { Archive, ArchiveRestore, ChevronLeft, History, Pencil, Trash2 } from 'lucide-react'
+import {
+  Archive,
+  ArchiveRestore,
+  BookOpen,
+  ChevronLeft,
+  FlaskConical,
+  History,
+  Pencil,
+  Trash2,
+  Users
+} from 'lucide-react'
+import { ClayTally } from '../components/Clay'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { Empty } from '../components/Empty'
-import { Meter } from '../components/Gauge'
-import { DataRow, Panel, Readout, SectionHead } from '../components/Panel'
+import { Meter, ZONE_STAMP } from '../components/Gauge'
+import { Paper, SectionHead, StatRow, TabButton, type FigureTone } from '../components/Panel'
 import { Sheet } from '../components/Sheet'
+import { Stamp } from '../components/Stamp'
 import { StatusControl } from '../components/StatusControl'
 import { Booting } from '../components/Booting'
 import { SubjectForm, type SubjectDraft } from '../components/SubjectForm'
@@ -20,8 +32,15 @@ import {
   SUBJECT_TYPE_LABELS,
   WEEKDAY_LABELS,
   type AttendanceRecord,
-  type AttendanceStatus
+  type AttendanceStatus,
+  type SubjectType
 } from '../types'
+
+const TYPE_ICON: Record<SubjectType, ReactNode> = {
+  lecture: <BookOpen size={20} strokeWidth={2} />,
+  lab: <FlaskConical size={20} strokeWidth={2} />,
+  tutorial: <Users size={20} strokeWidth={2} />
+}
 
 export function SubjectDetail() {
   const { id } = useParams()
@@ -55,22 +74,18 @@ export function SubjectDetail() {
   const zone = safetyZone(stats.percentage, subject.targetPercentage)
   const perWeek = weeklyLoad(subject)
 
-  const margin =
+  const margin: { value: string; caption: string; tone: FigureTone } =
     stats.percentage === null
-      ? { value: '––', caption: 'no data', tone: 'muted' as const }
+      ? { value: '––', caption: '', tone: 'muted' }
       : stats.bunkable !== null
         ? {
             value: String(stats.bunkable),
-            caption: stats.bunkable === 1 ? 'class spare' : 'classes spare',
-            tone: (stats.bunkable === 0 ? 'default' : 'accent') as 'default' | 'accent'
+            caption: 'spare',
+            tone: stats.bunkable === 0 ? 'default' : 'good'
           }
         : stats.comeback !== null
-          ? {
-              value: String(stats.comeback),
-              caption: stats.comeback === 1 ? 'class needed' : 'classes needed',
-              tone: 'danger' as const
-            }
-          : { value: '––', caption: 'unreachable', tone: 'danger' as const }
+          ? { value: String(stats.comeback), caption: 'needed', tone: 'bad' }
+          : { value: '––', caption: 'unreachable', tone: 'bad' }
 
   const explanation =
     stats.percentage === null
@@ -83,118 +98,148 @@ export function SubjectDetail() {
           ? `Attend the next ${stats.comeback} ${stats.comeback === 1 ? 'class' : 'classes'} in a row to reach ${subject.targetPercentage}%.`
           : `A ${subject.targetPercentage}% target cannot be recovered once a class has been missed.`
 
+  const meta = [
+    subject.code,
+    SUBJECT_TYPE_LABELS[subject.subjectType],
+    perWeek > 0
+      ? `${subject.schedule.map((item) => WEEKDAY_LABELS[item.weekday]).join(' ')} · ${perWeek}/wk`
+      : 'No timetable set',
+    subject.isArchived ? 'Archived' : null
+  ]
+    .filter(Boolean)
+    .join(' · ')
+
   return (
     <>
-      <Link
-        to="/subjects"
-        className="mb-5 inline-flex items-center gap-1.5 font-mono text-[0.65rem] tracking-[0.1em] text-ink-muted uppercase active:opacity-60"
-      >
-        <ChevronLeft size={14} strokeWidth={2.2} />
-        Subjects
-      </Link>
-
-      <header className="mb-6 flex items-start justify-between gap-4">
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
-            <span
-              aria-hidden
-              className="h-2 w-2 shrink-0 rounded-full"
-              style={{ backgroundColor: subject.color }}
-            />
-            <p className="label truncate">
-              {subject.code ? `${subject.code} · ` : ''}
-              {SUBJECT_TYPE_LABELS[subject.subjectType]}
-              {subject.isArchived ? ' · Archived' : ''}
-            </p>
-          </div>
-          <h1 className="mt-2.5 text-[1.4rem] leading-tight tracking-[-0.01em]">{subject.name}</h1>
-          <p className="mt-2 font-mono text-[0.6rem] tracking-[0.08em] text-ink-faint uppercase">
-            {perWeek > 0
-              ? `${subject.schedule.map((item) => WEEKDAY_LABELS[item.weekday]).join(' ')} · ${perWeek}/wk`
-              : 'No timetable set'}
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => setEditing(true)}
-          aria-label={`Edit ${subject.name}`}
-          className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-line text-ink-muted active:opacity-60"
+      {/* The black field: every class so far, as an object. */}
+      <section className="relative px-2 pb-14 md:px-0">
+        <Link
+          to="/subjects"
+          className="inline-flex h-9 items-center gap-1 text-[0.92rem] font-semibold text-snow-muted active:opacity-60"
         >
-          <Pencil size={15} strokeWidth={2} />
-        </button>
-      </header>
+          <ChevronLeft size={18} strokeWidth={2.4} />
+          Subjects
+        </Link>
+
+        <div className="mt-5 min-h-[7.5rem]">
+          {subjectRecords.length > 0 ? (
+            <ClayTally records={subjectRecords} limit={40} />
+          ) : (
+            <p className="max-w-[16rem] text-[0.95rem] leading-snug text-snow-muted italic">
+              Every class you mark lands here, one sphere at a time.
+            </p>
+          )}
+        </div>
+
+        <Stamp
+          text={SUBJECT_TYPE_LABELS[subject.subjectType]}
+          tone={ZONE_STAMP[zone]}
+          size={96}
+          icon={TYPE_ICON[subject.subjectType]}
+          className="absolute -bottom-9 left-3 z-20 md:left-1"
+        />
+      </section>
 
       {/* The margin and its history sit side by side once there is room, so
           the number stays in view while the history is scrolled. */}
-      <div className="lg:flex lg:items-start lg:gap-8">
-      <Panel className="px-5 py-5 lg:sticky lg:top-0 lg:w-[22rem] lg:shrink-0">
-        <Readout label="Margin" value={margin.value} suffix={margin.caption} tone={margin.tone} size="xl" />
-        <p className="mt-4 text-[0.82rem] leading-relaxed text-ink-muted">{explanation}</p>
+      <Paper
+        tab={
+          <TabButton label={`Edit ${subject.name}`} onClick={() => setEditing(true)}>
+            <Pencil size={17} strokeWidth={2.4} />
+          </TabButton>
+        }
+        bodyClassName="pt-16 md:pt-16"
+      >
+        <div className="lg:flex lg:items-start lg:gap-10">
+          <div className="min-w-0 lg:sticky lg:top-0 lg:w-[26rem] lg:shrink-0">
+            <p className="text-[0.82rem] text-ink-muted italic">
+              <span
+                aria-hidden
+                className="mr-1.5 inline-block h-2 w-2 rounded-full align-middle"
+                style={{ backgroundColor: subject.color }}
+              />
+              {meta}
+            </p>
+            <h1 className="display mt-2.5 text-[2.3rem] break-words md:text-[2.7rem]">{subject.name}</h1>
 
-        <div className="mt-5 border-t border-line pt-4">
-          <div className="mb-3 flex items-baseline justify-between">
-            <span className={cn('readout text-[1.1rem]', zone === 'danger' && 'text-danger', zone === 'safe' && 'text-accent')}>
-              {stats.percentage === null ? '––' : stats.percentage}
-              <span className="text-[0.55em] text-ink-faint">%</span>
-            </span>
-            <span className="font-mono text-[0.62rem] tracking-[0.08em] text-ink-faint uppercase">
-              {stats.present}/{stats.total} · target {subject.targetPercentage}%
-            </span>
-          </div>
-          <Meter percentage={stats.percentage} target={subject.targetPercentage} zone={zone} />
-        </div>
+            <StatRow
+              className="mt-6"
+              size="lg"
+              items={[
+                {
+                  label: 'Attendance',
+                  value: stats.percentage === null ? '––' : String(stats.percentage),
+                  suffix: '%',
+                  tone: zone === 'danger' ? 'bad' : stats.percentage === null ? 'muted' : 'default'
+                },
+                { label: 'Margin', value: margin.value, note: margin.caption, tone: margin.tone },
+                {
+                  label: 'Classes',
+                  value: String(stats.present),
+                  suffix: `/ ${stats.total}`
+                }
+              ]}
+            />
 
-        <dl className="mt-5 grid grid-cols-4 gap-3 border-t border-line pt-4">
-          {(
-            [
-              ['present', stats.present],
-              ['absent', stats.absent],
-              ['cancelled', stats.cancelled],
-              ['holiday', stats.holiday]
-            ] as const
-          ).map(([status, count]) => (
-            <div key={status}>
-              <dt className="label">{STATUS_LABELS[status as AttendanceStatus].slice(0, 4)}</dt>
-              <dd className="readout mt-2 text-[1.1rem]">{count}</dd>
+            <div className="mt-6">
+              <Meter percentage={stats.percentage} target={subject.targetPercentage} zone={zone} />
+              <p className="mt-2.5 flex justify-between text-[0.78rem] text-ink-muted italic">
+                <span>
+                  {stats.present}/{stats.total} counted
+                </span>
+                <span>target {subject.targetPercentage}%</span>
+              </p>
             </div>
-          ))}
-        </dl>
-      </Panel>
 
-      <div className="mt-7 min-w-0 lg:mt-0 lg:flex-1">
-        <SectionHead label={`History · ${subjectRecords.length}`} />
+            <p className="mt-6 rounded-card border-[1.5px] border-ink px-5 py-4 text-[0.9rem] leading-relaxed">
+              {explanation}
+            </p>
 
-        {subjectRecords.length === 0 ? (
-          <div className="mt-4">
-            <Empty
-              icon={<History size={18} strokeWidth={1.8} />}
-              title="Nothing recorded"
-              text="Every class you mark appears here, newest first, and stays editable."
+            <StatRow
+              className="mt-6"
+              items={(['present', 'absent', 'cancelled', 'holiday'] as const).map((status) => ({
+                label: STATUS_LABELS[status],
+                value: String(stats[status]),
+                tone: 'default'
+              }))}
             />
           </div>
-        ) : (
-          <div>
-            {subjectRecords.map((record) => (
-              <HistoryRow
-                key={record.id}
-                record={record}
-                onChange={(status) =>
-                  void setRecords([
-                    {
-                      subjectId: record.subjectId,
-                      recordDate: record.recordDate,
-                      sessionIndex: record.sessionIndex,
-                      status
+
+          <div className="mt-10 min-w-0 lg:mt-0 lg:flex-1">
+            <SectionHead label={`History · ${subjectRecords.length}`} />
+
+            {subjectRecords.length === 0 ? (
+              <div className="mt-4">
+                <Empty
+                  icon={<History size={18} strokeWidth={2} />}
+                  title="Nothing recorded"
+                  text="Every class you mark appears here, newest first, and stays editable."
+                />
+              </div>
+            ) : (
+              <div>
+                {subjectRecords.map((record) => (
+                  <HistoryRow
+                    key={record.id}
+                    record={record}
+                    onChange={(status) =>
+                      void setRecords([
+                        {
+                          subjectId: record.subjectId,
+                          recordDate: record.recordDate,
+                          sessionIndex: record.sessionIndex,
+                          status
+                        }
+                      ])
                     }
-                  ])
-                }
-                onDelete={() => void removeRecord(record.id)}
-              />
-            ))}
+                    onDelete={() => void removeRecord(record.id)}
+                  />
+                ))}
+              </div>
+            )}
           </div>
-        )}
-      </div>
-      </div>
+        </div>
+      </Paper>
 
       <Sheet open={editing} onClose={() => setEditing(false)} title="Edit subject">
         <SubjectForm
@@ -208,7 +253,7 @@ export function SubjectDetail() {
           onCancel={() => setEditing(false)}
         />
 
-        <div className="mt-7 space-y-3 border-t border-line pt-6">
+        <div className="mt-8 space-y-3 border-t border-line pt-6">
           <button
             type="button"
             className="btn-secondary w-full"
@@ -219,15 +264,15 @@ export function SubjectDetail() {
           >
             {subject.isArchived ? (
               <>
-                <ArchiveRestore size={14} /> Restore
+                <ArchiveRestore size={16} /> Restore
               </>
             ) : (
               <>
-                <Archive size={14} /> Archive
+                <Archive size={16} /> Archive
               </>
             )}
           </button>
-          <p className="text-[0.72rem] leading-relaxed text-ink-faint">
+          <p className="text-[0.8rem] leading-relaxed text-ink-muted italic">
             Archiving keeps the history but removes the subject from your daily check-in and summary.
           </p>
 
@@ -239,7 +284,7 @@ export function SubjectDetail() {
               setConfirmDelete(true)
             }}
           >
-            <Trash2 size={14} /> Delete permanently
+            <Trash2 size={16} /> Delete permanently
           </button>
         </div>
       </Sheet>
@@ -263,11 +308,11 @@ export function SubjectDetail() {
   )
 }
 
-const DOT: Record<AttendanceStatus, string> = {
-  present: 'bg-accent',
-  absent: 'bg-danger',
-  cancelled: 'bg-ink-faint',
-  holiday: 'bg-ink-faint'
+const CHIP: Record<AttendanceStatus, string> = {
+  present: 'bg-lime-wash text-lime-deep',
+  absent: 'bg-coral-wash text-coral-deep',
+  cancelled: 'bg-mist text-ink-muted',
+  holiday: 'bg-violet-wash text-violet-deep'
 }
 
 function HistoryRow({
@@ -289,11 +334,13 @@ function HistoryRow({
         aria-expanded={open}
         className="flex w-full items-center gap-3 py-3.5 text-left active:opacity-60"
       >
-        <span aria-hidden className={cn('h-1.5 w-1.5 shrink-0 rounded-full', DOT[record.status])} />
-        <span className="min-w-0 flex-1 font-mono text-[0.78rem] text-ink tabular-nums">
+        <span className="min-w-0 flex-1 text-[0.95rem] font-bold tracking-[-0.01em] tabular-nums">
           {format(keyToDate(record.recordDate), 'dd MMM yyyy')}
+          <span className="ml-2 text-[0.78rem] font-normal text-ink-faint italic">
+            {format(keyToDate(record.recordDate), 'EEE')}
+          </span>
         </span>
-        <span className="label">
+        <span className={cn('chip', CHIP[record.status])}>
           {STATUS_LABELS[record.status]}
           {record.sessionIndex > 1 ? ` S${record.sessionIndex}` : ''}
         </span>
@@ -313,9 +360,9 @@ function HistoryRow({
             type="button"
             onClick={onDelete}
             aria-label={`Delete the record for ${record.recordDate}`}
-            className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-danger/40 text-danger active:opacity-60"
+            className="grid h-12 w-12 shrink-0 place-items-center rounded-full border-[1.5px] border-coral text-coral-deep active:opacity-60"
           >
-            <Trash2 size={15} />
+            <Trash2 size={16} />
           </button>
         </div>
       ) : null}

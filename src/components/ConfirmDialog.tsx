@@ -51,16 +51,16 @@ export function ConfirmDialog({
 
   return (
     <Sheet open={open} onClose={onCancel} title={title}>
-      <p className="text-[0.85rem] leading-relaxed text-ink-muted">{description}</p>
+      <p className="text-[0.92rem] leading-relaxed text-ink-muted">{description}</p>
 
       {requirePhrase ? (
         <div className="mt-6">
-          <label className="label mb-2.5 block" htmlFor="confirm-phrase">
+          <label className="field-label" htmlFor="confirm-phrase">
             Type “{requirePhrase}” to confirm
           </label>
           <input
             id="confirm-phrase"
-            className="field font-mono tracking-[0.15em]"
+            className="field font-bold tracking-[0.15em]"
             value={phrase}
             autoComplete="off"
             autoCapitalize="characters"

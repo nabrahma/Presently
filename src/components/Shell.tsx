@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useRef, type ReactNode } from 'react'
+import { Suspense, useEffect, useRef } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { motion } from 'motion/react'
 import { CalendarDays, CircleSlash, House, Layers, Settings2 } from 'lucide-react'
@@ -41,22 +41,26 @@ export function Shell() {
         aria-label="Sections"
         className={cn(
           // Phone: a floating dock pinned under the content.
-          'order-last shrink-0 px-4 pt-2 md:order-first',
+          'order-last shrink-0 px-3 pt-2 md:order-first',
           // Desktop: a full-height rail beside it.
-          'md:flex md:w-[13.5rem] md:flex-col md:border-r md:border-line md:px-3 md:py-5 lg:w-[15rem]',
+          'md:flex md:w-[14.5rem] md:flex-col md:border-r md:border-night-line md:px-4 md:py-6 lg:w-[16rem]',
           // The safe area only exists on the phone layout; the rail ignores it.
-          'pb-[max(0.75rem,env(safe-area-inset-bottom))] md:pb-5'
+          'pb-[max(0.75rem,env(safe-area-inset-bottom))] md:pb-6'
         )}
       >
-        <span className="mb-1 hidden px-3 md:block">
-          <span className="label">Menu</span>
-        </span>
+        <NavLink
+          to="/"
+          className="mb-8 hidden items-center gap-2 px-2 md:flex"
+          aria-label="Presently, go to today"
+        >
+          <Wordmark size="lg" />
+        </NavLink>
 
         <div
           className={cn(
-            'flex items-center gap-1 rounded-full border border-line bg-surface p-1.5',
+            'flex items-center gap-1 rounded-full border border-night-line bg-night-raised p-1.5',
             // The rail drops the pill container and stacks the links.
-            'md:flex-col md:items-stretch md:gap-0.5 md:rounded-none md:border-0 md:bg-transparent md:p-0'
+            'md:flex-col md:items-stretch md:gap-1 md:rounded-none md:border-0 md:bg-transparent md:p-0'
           )}
         >
           {NAV.map(({ to, label, icon: Icon, end }) => (
@@ -66,10 +70,10 @@ export function Shell() {
               end={end}
               className={({ isActive }) =>
                 cn(
-                  'relative flex flex-1 items-center justify-center gap-1.5 rounded-full py-2.5',
-                  'font-mono text-[0.62rem] font-medium tracking-[0.1em] uppercase transition-colors',
-                  'md:flex-none md:justify-start md:gap-3 md:rounded-xl md:px-3 md:py-2.5 md:text-[0.7rem]',
-                  isActive ? 'text-bg md:text-accent-ink' : 'text-ink-muted md:hover:text-ink'
+                  'relative flex h-12 flex-1 items-center justify-center gap-2 rounded-full',
+                  'text-[0.84rem] font-semibold tracking-[-0.01em] transition-colors',
+                  'md:h-12 md:flex-none md:justify-start md:gap-3 md:px-4 md:text-[0.95rem]',
+                  isActive ? 'text-night' : 'text-snow-muted hover:text-snow'
                 )
               }
             >
@@ -80,21 +84,26 @@ export function Shell() {
                        cross-fading, which is what makes it read as a control. */
                     <motion.span
                       layoutId="dock-active"
-                      className="absolute inset-0 rounded-full bg-accent md:rounded-xl md:bg-accent-solid"
+                      className="absolute inset-0 rounded-full bg-lime"
                       transition={{ type: 'spring', stiffness: 420, damping: 34 }}
                     />
                   ) : null}
-                  <Icon size={14} strokeWidth={2} className="relative z-10 md:size-4" />
-                  <span className="relative z-10">{label}</span>
+                  <Icon size={18} strokeWidth={2.1} className="relative z-10 shrink-0" />
+                  {/* On a phone only the current tab spells its name out, so the
+                      dock stays four calm icons with one bright pill. The name
+                      is always there for a screen reader. */}
+                  <span className={cn('relative z-10', isActive ? null : 'sr-only md:not-sr-only')}>
+                    {label}
+                  </span>
                 </>
               )}
             </NavLink>
           ))}
         </div>
 
-        <span className="mt-auto hidden px-3 md:block">
-          <span className="label">Presently</span>
-        </span>
+        <p className="mt-auto hidden px-2 text-[0.82rem] leading-snug text-snow-faint italic md:block">
+          Attendance, without the mental arithmetic.
+        </p>
       </nav>
 
       {/*
@@ -104,21 +113,18 @@ export function Shell() {
         the bottom of the viewport.
       */}
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <header className="flex shrink-0 items-center justify-between px-5 pt-[max(0.9rem,env(safe-area-inset-top))] pb-3 md:px-8 md:pt-5 md:pb-4">
-          <NavLink to="/" className="flex items-baseline gap-2" aria-label="Presently, go to today">
-            <span className="font-mono text-[0.95rem] font-medium tracking-[-0.02em] text-ink">
-              Presently
-            </span>
-            <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-accent" />
+        <header className="flex shrink-0 items-center justify-between px-5 pt-[max(0.9rem,env(safe-area-inset-top))] pb-2 md:justify-end md:px-8 md:pt-6 md:pb-2">
+          <NavLink to="/" className="flex items-center md:hidden" aria-label="Presently, go to today">
+            <Wordmark />
           </NavLink>
 
           <StatusFlag online={online} syncing={syncing} pending={pendingCount} demo={isDemo} />
         </header>
 
-        <main ref={scrollRef} className="scroll-region min-h-0 flex-1 px-5 md:px-8">
+        <main ref={scrollRef} className="scroll-region min-h-0 flex-1 px-3 md:px-8">
           {/* Content stops widening well before the viewport does; a data row
               stretched across 1600px is unreadable. */}
-          <div className="mx-auto w-full max-w-[30rem] md:max-w-[42rem] lg:max-w-[72rem]">
+          <div className="mx-auto w-full max-w-[30rem] md:max-w-[44rem] lg:max-w-[74rem]">
             {/*
               Screens swap instantly, as a native tab bar does; the sliding
               indicator is the motion. A cross-fade here made the old screen
@@ -132,11 +138,26 @@ export function Shell() {
               <Outlet />
             </Suspense>
             {/* Clears the dock so the last row is never trapped behind it. */}
-            <div aria-hidden className="h-6 md:h-10" />
+            <div aria-hidden className="h-4 md:h-10" />
           </div>
         </main>
       </div>
     </div>
+  )
+}
+
+/** The name, heavy, with the lime full stop that marks the app. */
+export function Wordmark({ size = 'md' }: { size?: 'md' | 'lg' }) {
+  return (
+    <span
+      className={cn(
+        'flex items-baseline font-extrabold tracking-[-0.045em] text-snow',
+        size === 'lg' ? 'text-[1.6rem]' : 'text-[1.2rem]'
+      )}
+    >
+      Presently
+      <span aria-hidden className={cn('ml-0.5 rounded-full bg-lime', size === 'lg' ? 'h-2 w-2' : 'h-1.5 w-1.5')} />
+    </span>
   )
 }
 
@@ -151,23 +172,31 @@ function StatusFlag({
   pending: number
   demo: boolean
 }) {
+  const pill =
+    'flex h-8 items-center gap-1.5 rounded-full border border-night-line px-3 text-[0.78rem] font-semibold text-snow'
+
   if (demo) {
-    return <span className="label rounded-full border border-line px-2.5 py-1.5 text-accent">Demo</span>
+    return (
+      <span className={pill}>
+        <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-violet" />
+        Demo
+      </span>
+    )
   }
   if (!online) {
     return (
-      <span className="label flex items-center gap-1.5 rounded-full border border-line px-2.5 py-1.5">
-        <CircleSlash size={11} strokeWidth={2.2} />
+      <span className={pill}>
+        <CircleSlash size={12} strokeWidth={2.2} />
         Offline
       </span>
     )
   }
   if (syncing || pending > 0) {
     return (
-      <span className="label flex items-center gap-1.5 rounded-full border border-line px-2.5 py-1.5">
+      <span className={pill}>
         <motion.span
           aria-hidden
-          className="h-1.5 w-1.5 rounded-full bg-accent"
+          className="h-1.5 w-1.5 rounded-full bg-lime"
           animate={{ opacity: [1, 0.25, 1] }}
           transition={{ duration: 1.4, repeat: Infinity, ease: 'easeInOut' }}
         />
@@ -176,25 +205,4 @@ function StatusFlag({
     )
   }
   return null
-}
-
-/** Screen title block: a small caps label above a large heading. */
-export function ScreenHead({
-  label,
-  title,
-  action
-}: {
-  label: string
-  title: string
-  action?: ReactNode
-}) {
-  return (
-    <div className="mb-6 flex items-end justify-between gap-4 md:mb-8">
-      <div className="min-w-0">
-        <p className="label">{label}</p>
-        <h1 className="readout mt-2.5 truncate text-[1.9rem] md:text-[2.3rem]">{title}</h1>
-      </div>
-      {action}
-    </div>
-  )
 }

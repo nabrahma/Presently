@@ -1,103 +1,42 @@
 import { motion } from 'motion/react'
 import { cn } from '../lib/cn'
 import type { SafetyZone } from '../lib/attendanceMath'
+import type { StampTone } from './Stamp'
 
-const STROKE: Record<SafetyZone, string> = {
-  neutral: 'stroke-ink-faint',
-  safe: 'stroke-accent',
-  caution: 'stroke-warn',
-  danger: 'stroke-danger'
+const FILL: Record<SafetyZone, string> = {
+  neutral: 'bg-ink-faint',
+  safe: 'bg-lime',
+  caution: 'bg-amber',
+  danger: 'bg-coral'
 }
 
-const TEXT: Record<SafetyZone, string> = {
-  neutral: 'text-ink-faint',
-  safe: 'text-accent',
-  caution: 'text-warn',
-  danger: 'text-danger'
-}
-
-interface GaugeProps {
-  percentage: number | null
-  zone: SafetyZone
-  size?: number
-  className?: string
+/** The stamp colour that speaks for a zone. */
+export const ZONE_STAMP: Record<SafetyZone, StampTone> = {
+  neutral: 'violet',
+  safe: 'lime',
+  caution: 'amber',
+  danger: 'coral'
 }
 
 /**
- * A thin ring with the figure inside it.
- *
- * Drawn as an SVG rather than a conic gradient so the track keeps an even
- * width, the ends stay round, and the sweep can animate.
+ * Attendance as a bar, with the target marked on it as a tick, so how far
+ * above or below the line a subject sits is visible at a glance.
  */
-export function Gauge({ percentage, zone, size = 76, className }: GaugeProps) {
-  const stroke = 3
-  const radius = (size - stroke) / 2
-  const circumference = 2 * Math.PI * radius
-  const filled = Math.max(0, Math.min(100, percentage ?? 0))
-
-  return (
-    <div
-      className={cn('relative shrink-0', className)}
-      style={{ width: size, height: size }}
-      role="img"
-      aria-label={percentage === null ? 'No attendance recorded' : `${percentage} percent attendance`}
-    >
-      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90">
-        <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={radius}
-          fill="none"
-          strokeWidth={stroke}
-          className="stroke-line"
-        />
-        <motion.circle
-          cx={size / 2}
-          cy={size / 2}
-          r={radius}
-          fill="none"
-          strokeWidth={stroke}
-          strokeLinecap="round"
-          className={STROKE[zone]}
-          strokeDasharray={circumference}
-          initial={false}
-          animate={{ strokeDashoffset: circumference - (filled / 100) * circumference }}
-          transition={{ duration: 0.7, ease: [0.32, 0.72, 0, 1] }}
-        />
-      </svg>
-
-      <span
-        className={cn(
-          'absolute inset-0 flex items-center justify-center font-mono text-[0.82rem] tabular-nums',
-          TEXT[zone]
-        )}
-      >
-        {percentage === null ? '––' : Math.round(percentage)}
-      </span>
-    </div>
-  )
-}
-
-/** The same reading as a horizontal line, with the target marked on it. */
 export function Meter({
   percentage,
   target,
-  zone
+  zone,
+  surface = 'paper'
 }: {
   percentage: number | null
   target: number
   zone: SafetyZone
+  surface?: 'paper' | 'night'
 }) {
   const filled = Math.max(0, Math.min(100, percentage ?? 0))
-  const FILL: Record<SafetyZone, string> = {
-    neutral: 'bg-ink-faint',
-    safe: 'bg-accent',
-    caution: 'bg-warn',
-    danger: 'bg-danger'
-  }
 
   return (
-    <div className="relative h-[3px] w-full rounded-full bg-line">
+    <div className={cn('relative h-1.5 w-full rounded-full', surface === 'night' ? 'bg-night-line' : 'bg-mist')}>
       <motion.div
         className={cn('h-full rounded-full', FILL[zone])}
         initial={false}
@@ -106,8 +45,11 @@ export function Meter({
       />
       <span
         aria-hidden
-        className="absolute -top-1 h-[11px] w-px bg-ink-muted"
-        style={{ left: `${Math.min(100, Math.max(0, target))}%` }}
+        className={cn(
+          'absolute -top-1.5 h-[18px] w-[2px] rounded-full',
+          surface === 'night' ? 'bg-snow' : 'bg-ink'
+        )}
+        style={{ left: `calc(${Math.min(100, Math.max(0, target))}% - 1px)` }}
       />
     </div>
   )

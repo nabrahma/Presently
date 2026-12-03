@@ -274,7 +274,7 @@ describe('today summary', () => {
     mount()
     await onTodayScreen()
 
-    const tile = screen.getByText('Least spare').closest('section') as HTMLElement
+    const tile = screen.getByText('Least spare').closest('[data-stat]') as HTMLElement
     expect(tile.textContent).toBe('Least spare2classesDBMS-L')
   })
 

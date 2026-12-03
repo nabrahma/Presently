@@ -1,15 +1,16 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Archive, ChevronRight, Layers, Plus } from 'lucide-react'
+import { Archive, ArrowUpRight, Layers, Plus } from 'lucide-react'
+import { ClayTally } from '../components/Clay'
 import { Empty } from '../components/Empty'
 import { Meter } from '../components/Gauge'
-import { DataRow } from '../components/Panel'
-import { ScreenHead } from '../components/Shell'
+import { Hero } from '../components/Hero'
+import { Paper, TabButton, figureTone } from '../components/Panel'
 import { Sheet } from '../components/Sheet'
+import { Stamp } from '../components/Stamp'
 import { SubjectForm, type SubjectDraft } from '../components/SubjectForm'
 import { attendanceStats, safetyZone } from '../lib/attendanceMath'
 import { cn } from '../lib/cn'
-import { weeklyLoad } from '../lib/schedule'
 import { useStore } from '../lib/store'
 import { SUBJECT_TYPE_LABELS, type AttendanceRecord, type Subject } from '../types'
 
@@ -19,6 +20,7 @@ export function Subjects() {
   const [showArchived, setShowArchived] = useState(false)
 
   const archivedCount = subjects.filter((subject) => subject.isArchived).length
+  const activeCount = subjects.length - archivedCount
   const visible = useMemo(
     () =>
       subjects
@@ -27,82 +29,91 @@ export function Subjects() {
     [showArchived, subjects]
   )
 
+  const recordsBySubject = useMemo(() => {
+    const map = new Map<string, AttendanceRecord[]>()
+    for (const record of records) {
+      const list = map.get(record.subjectId)
+      if (list) list.push(record)
+      else map.set(record.subjectId, [record])
+    }
+    return map
+  }, [records])
+
   return (
     <>
-      <ScreenHead
-        label={`${subjects.length - archivedCount} active`}
-        title="Subjects"
-        action={
-          <button
-            type="button"
-            onClick={() => setAdding(true)}
-            aria-label="Add a subject"
-            className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-accent text-bg active:opacity-80"
-          >
-            <Plus size={18} strokeWidth={2.4} />
-          </button>
-        }
-      />
+      <div className="px-2 md:px-0">
+        <Hero
+          title="Subjects"
+          lines={[{ text: 'Every', light: true }, { text: 'subject' }]}
+          eyebrow={`${activeCount} active${archivedCount > 0 ? ` · ${archivedCount} archived` : ''}`}
+          aside={<Stamp text="Subjects" tone="violet" size={92} icon={<Layers size={20} strokeWidth={2} />} />}
+        />
+      </div>
 
-      {archivedCount > 0 ? (
-        <div role="tablist" aria-label="Subject filter" className="mb-5 flex gap-2">
+      <Paper
+        tab={
+          <TabButton label="Add a subject" onClick={() => setAdding(true)}>
+            <Plus size={20} strokeWidth={2.6} />
+          </TabButton>
+        }
+      >
+        {/* Text tabs split by hairlines, the active one in the violet italic. */}
+        <div role="tablist" aria-label="Subject filter" className="mb-6 flex items-center pr-16">
           {(
             [
-              [false, 'Active'],
-              [true, 'Archived']
+              [false, 'Active', activeCount],
+              [true, 'Archived', archivedCount]
             ] as const
-          ).map(([key, label]) => (
+          ).map(([key, label, count], index) => (
             <button
-              key={String(key)}
+              key={label}
               role="tab"
               type="button"
               aria-selected={showArchived === key}
               onClick={() => setShowArchived(key)}
               className={cn(
-                'rounded-full border px-4 py-2 font-mono text-[0.65rem] tracking-[0.1em] uppercase transition-colors',
+                'flex items-baseline gap-1.5 text-[1.05rem] transition-colors',
+                index > 0 && 'ml-4 border-l border-line pl-4',
                 showArchived === key
-                  ? 'border-accent bg-accent text-bg'
-                  : 'border-line text-ink-muted'
+                  ? 'font-semibold text-violet-deep italic'
+                  : 'font-semibold text-ink hover:text-ink-muted'
               )}
             >
               {label}
+              <span className="text-[0.78rem] font-normal text-ink-faint not-italic tabular-nums">{count}</span>
             </button>
           ))}
         </div>
-      ) : null}
 
-      {visible.length === 0 ? (
-        <Empty
-          icon={showArchived ? <Archive size={18} strokeWidth={1.8} /> : <Layers size={18} strokeWidth={1.8} />}
-          title={showArchived ? 'Nothing archived' : 'No subjects yet'}
-          text={
-            showArchived
-              ? 'Archived subjects keep their history but leave your daily check-in and summary.'
-              : 'Add each subject once, with the days it meets. Everything else follows from that.'
-          }
-          action={
-            showArchived ? null : (
-              <button type="button" className="btn-primary" onClick={() => setAdding(true)}>
-                Add subject
-              </button>
-            )
-          }
-        />
-      ) : (
-        /* A divided list on a phone; a card grid once there is width for one,
-           because a full-bleed row across a desktop is mostly empty space.
-           The dividers come from the container so the cards can own their
-           own outline without the two rules competing. */
-        <div className="divide-y divide-line md:grid md:grid-cols-2 md:gap-3 md:divide-y-0 xl:grid-cols-3">
-          {visible.map((subject) => (
-            <SubjectRow
-              key={subject.id}
-              subject={subject}
-              records={records.filter((record) => record.subjectId === subject.id)}
-            />
-          ))}
-        </div>
-      )}
+        {visible.length === 0 ? (
+          <Empty
+            icon={showArchived ? <Archive size={18} strokeWidth={2} /> : <Layers size={18} strokeWidth={2} />}
+            title={showArchived ? 'Nothing archived' : 'No subjects yet'}
+            text={
+              showArchived
+                ? 'Archived subjects keep their history but leave your daily check-in and summary.'
+                : 'Add each subject once, with the days it meets. Everything else follows from that.'
+            }
+            action={
+              showArchived ? null : (
+                <button type="button" className="btn-primary" onClick={() => setAdding(true)}>
+                  Add subject
+                </button>
+              )
+            }
+          />
+        ) : (
+          <div className="grid grid-cols-2 gap-x-3 gap-y-6 md:grid-cols-3 lg:grid-cols-4">
+            {visible.map((subject) => (
+              <SubjectTile
+                key={subject.id}
+                subject={subject}
+                records={recordsBySubject.get(subject.id) ?? []}
+              />
+            ))}
+          </div>
+        )}
+      </Paper>
 
       <Sheet
         open={adding}
@@ -125,55 +136,63 @@ export function Subjects() {
   )
 }
 
-function SubjectRow({ subject, records }: { subject: Subject; records: AttendanceRecord[] }) {
+/**
+ * A subject as an object on a black card: its percentage large, its recent
+ * classes as clay, its standing against the target as a bar. The name and
+ * margin sit beneath on the paper, like a caption under a work on a wall.
+ */
+function SubjectTile({ subject, records }: { subject: Subject; records: AttendanceRecord[] }) {
   const stats = attendanceStats(records, subject.targetPercentage)
   const zone = safetyZone(stats.percentage, subject.targetPercentage)
-  const perWeek = weeklyLoad(subject)
+
+  const margin =
+    stats.total === 0
+      ? 'no classes yet'
+      : stats.bunkable !== null
+        ? `${stats.bunkable} spare`
+        : stats.comeback === null
+          ? 'unreachable'
+          : `attend ${stats.comeback}`
 
   return (
-    <Link to={`/subjects/${subject.id}`} className="block h-full">
-      <DataRow
-        bare
+    <Link to={`/subjects/${subject.id}`} className="group block min-w-0">
+      <div
         className={cn(
-          'py-4',
-          // With width, the row becomes an outlined card.
-          'md:h-full md:rounded-panel md:border md:border-line md:px-4',
-          'md:transition-colors md:hover:border-line-strong'
+          'relative flex aspect-[4/5] flex-col justify-between overflow-hidden rounded-card bg-night p-3.5 text-snow',
+          'transition-transform duration-200 group-active:scale-[0.98] md:group-hover:-translate-y-0.5',
+          subject.isArchived && 'opacity-70'
         )}
       >
-        <span
-          aria-hidden
-          className="h-9 w-[2px] shrink-0 rounded-full"
-          style={{ backgroundColor: subject.color }}
-        />
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-[0.9rem] text-ink">{subject.name}</p>
-          <p className="mt-1.5 truncate font-mono text-[0.6rem] tracking-[0.08em] text-ink-faint uppercase">
-            {subject.code ? `${subject.code} · ` : ''}
+        <div className="flex items-center gap-2">
+          <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: subject.color }} />
+          <span className="min-w-0 flex-1 truncate text-[0.74rem] text-snow-muted italic">
             {SUBJECT_TYPE_LABELS[subject.subjectType]}
-            {perWeek > 0 ? ` · ${perWeek}/wk` : ' · no days'}
-          </p>
-          <div className="mt-2.5 max-w-[9rem]">
-            <Meter percentage={stats.percentage} target={subject.targetPercentage} zone={zone} />
-          </div>
+          </span>
+          <ArrowUpRight size={16} className="shrink-0 text-snow-faint transition-colors group-hover:text-snow" />
         </div>
-        <div className="shrink-0 text-right">
-          <p
-            className={cn(
-              'readout text-[1.15rem]',
-              zone === 'danger' && 'text-danger',
-              zone === 'safe' && 'text-accent'
-            )}
-          >
+
+        <div>
+          <p className={cn('figure text-[2.3rem]', figureTone(zone === 'danger' ? 'bad' : zone === 'safe' ? 'good' : 'default', true))}>
             {stats.percentage === null ? '––' : stats.percentage}
-            <span className="text-[0.55em] text-ink-faint">%</span>
+            <span className="text-[0.45em] font-normal text-snow-muted italic">%</span>
           </p>
-          <p className="mt-1 font-mono text-[0.6rem] text-ink-faint tabular-nums">
-            {stats.total === 0 ? '—' : `${stats.present}/${stats.total}`}
-          </p>
+          <ClayTally records={records} limit={10} size="sm" className="mt-3 min-h-3.5" />
         </div>
-        <ChevronRight size={15} className="shrink-0 text-ink-faint" />
-      </DataRow>
+
+        <Meter percentage={stats.percentage} target={subject.targetPercentage} zone={zone} surface="night" />
+      </div>
+
+      <div className="mt-2.5 px-1">
+        <p className="truncate text-[0.98rem] font-extrabold tracking-[-0.025em] text-ink">
+          {subject.code || subject.name}
+        </p>
+        <p className="mt-0.5 truncate text-[0.78rem] text-ink-muted italic">
+          <span className="font-semibold text-ink not-italic tabular-nums">
+            {stats.total === 0 ? '—' : `${stats.present}/${stats.total}`}
+          </span>
+          {` · ${margin}`}
+        </p>
+      </div>
     </Link>
   )
 }

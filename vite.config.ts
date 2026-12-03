@@ -40,8 +40,8 @@ export default defineConfig({
         scope: '/',
         display: 'standalone',
         orientation: 'portrait',
-        background_color: '#f2f2f0',
-        theme_color: '#f2f2f0',
+        background_color: '#000000',
+        theme_color: '#000000',
         categories: ['education', 'productivity'],
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },

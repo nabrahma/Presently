@@ -8,13 +8,13 @@ import { motion } from 'motion/react'
  */
 export function Booting() {
   return (
-    <div className="flex h-full flex-col items-center justify-center gap-5">
+    <div className="flex h-full min-h-48 flex-col items-center justify-center gap-4">
       <motion.span
-        className="h-2 w-2 rounded-full bg-accent"
-        animate={{ opacity: [1, 0.2, 1], scale: [1, 0.8, 1] }}
+        className="h-3 w-3 rounded-full bg-lime"
+        animate={{ opacity: [1, 0.25, 1], scale: [1, 0.75, 1] }}
         transition={{ duration: 1.3, repeat: Infinity, ease: 'easeInOut' }}
       />
-      <p className="label">Loading</p>
+      <p className="text-[0.85rem] text-snow-muted italic">Loading</p>
     </div>
   )
 }

@@ -3,10 +3,17 @@ import { cn } from '../lib/cn'
 import { ATTENDANCE_STATUSES, STATUS_LABELS, STATUS_SHORT, type AttendanceStatus } from '../types'
 
 const FILL: Record<AttendanceStatus, string> = {
-  present: 'bg-accent',
-  absent: 'bg-danger',
-  cancelled: 'bg-ink-muted',
-  holiday: 'bg-ink-muted'
+  present: 'bg-lime',
+  absent: 'bg-coral',
+  cancelled: 'bg-ink',
+  holiday: 'bg-violet'
+}
+
+const TEXT_ON_FILL: Record<AttendanceStatus, string> = {
+  present: 'text-night',
+  absent: 'text-night',
+  cancelled: 'text-snow',
+  holiday: 'text-night'
 }
 
 interface StatusControlProps {
@@ -22,9 +29,10 @@ interface StatusControlProps {
 /**
  * Four exclusive states, one tap each.
  *
- * The selected option is the only filled tile and every button keeps its
- * full-word accessible name, so the control still works in greyscale and
- * reads correctly to a screen reader.
+ * The selected option is the only filled one, and each state has its own
+ * fill so a day reads at a glance. Every button keeps its full-word
+ * accessible name, and the fill is never the only signal: the selected
+ * option is also the only one that is solid, so it still reads in greyscale.
  */
 export function StatusControl({
   value,
@@ -38,8 +46,8 @@ export function StatusControl({
       role="group"
       aria-label={label}
       className={cn(
-        'relative flex rounded-full border border-line p-[3px]',
-        compact ? 'shrink-0' : 'w-full'
+        'relative flex rounded-full border-[1.5px] border-line p-[3px]',
+        compact ? 'shrink-0 gap-0.5' : 'w-full'
       )}
     >
       {ATTENDANCE_STATUSES.map((status) => {
@@ -53,10 +61,9 @@ export function StatusControl({
             title={STATUS_LABELS[status]}
             onClick={() => onChange(status)}
             className={cn(
-              'relative rounded-full font-mono text-[0.68rem] font-medium tracking-[0.06em]',
-              'transition-colors duration-150',
-              compact ? 'h-8 w-9' : 'h-10 flex-1 px-2 uppercase',
-              selected ? 'text-bg' : 'text-ink-muted'
+              'relative rounded-full text-[0.78rem] font-bold transition-colors duration-150',
+              compact ? 'h-9 w-9' : 'h-11 flex-1 px-2 text-[0.84rem] font-semibold',
+              selected ? TEXT_ON_FILL[status] : 'text-ink-faint hover:text-ink'
             )}
           >
             {selected ? (

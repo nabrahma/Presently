@@ -11,11 +11,11 @@ And exactly how many you need.
 
 <br />
 
-<img src="docs/screenshots/today.png" width="250" alt="Today: the lowest subject, MA201 at 62.5% against an 80% target, the least spare of any subject at 2 classes, and today's three classes, each showing its own margin." />
+<img src="docs/screenshots/today.png" width="250" alt="Today: Thursday December 3 set large, the lowest subject, MA201 at 62.5% against an 80% target, the least spare of any subject at 2 classes, and today's class with its own margin." />
 &nbsp;&nbsp;
-<img src="docs/screenshots/subjects.png" width="250" alt="Subjects: three courses, each with its attendance percentage and a bar showing it against the target." />
+<img src="docs/screenshots/subjects.png" width="250" alt="Subjects: a card for each course with its attendance percentage, a sphere for every class marked, and a bar showing it against the target." />
 &nbsp;&nbsp;
-<img src="docs/screenshots/subject.png" width="250" alt="A subject in detail: 3 classes spare, 85.7% attendance, and a dated history of every session." />
+<img src="docs/screenshots/subject.png" width="250" alt="A subject in detail: Discrete Mathematics at 62.5%, 14 classes needed to get back to 80%, and a sphere for every class so far." />
 
 </div>
 
@@ -48,7 +48,7 @@ Each class shows its own subject's margin right beside it, so "can I skip this o
 ## Missed a day? Fill it in.
 
 <div align="center">
-<img src="docs/screenshots/calendar.png" width="250" alt="Calendar: September with a dot under each day showing whether classes were attended, missed or off." />
+<img src="docs/screenshots/calendar.png" width="250" alt="Calendar: December with a dot under each day showing whether classes were attended, missed or off." />
 &nbsp;&nbsp;
 <img src="docs/screenshots/day-sheet.png" width="250" alt="A day opened from the calendar, with All present and Day off shortcuts and a status choice for each class." />
 </div>
@@ -212,7 +212,7 @@ The implementation is in [src/lib/attendanceMath.ts](src/lib/attendanceMath.ts).
 | --- | --- |
 | Application | React 19, TypeScript, Vite |
 | Styling | Tailwind CSS v4, with the palette defined once as CSS custom properties |
-| Type | Geist and Geist Mono, self-hosted |
+| Type | Plus Jakarta Sans, upright and italic, self-hosted |
 | Motion | Motion, for transitions and the sliding dock indicator |
 | Sheets | Vaul, for drag-to-dismiss drawers |
 | Icons | Lucide |
@@ -243,7 +243,7 @@ supabase/migrations/   versioned database schema
 
 Presently is installed and opened for a few seconds a day, so it is built as an app rather than a page. The viewport is pinned and exactly one region scrolls. The header and navigation are a layout route that mounts once, so moving between tabs slides an indicator instead of repainting the chrome. The screens themselves swap instantly, as a native tab bar does, and every tab's code is fetched in the background after launch so even a first visit does not wait on the network. Safe areas are respected, and inputs are 16px so focusing one never zooms the layout.
 
-The look is a single committed one: black canvas, one green accent, hairline outlines and mono numerals. There is no theme switcher, because there is no second theme to switch to.
+The look is a single committed one. Each screen opens on a black canvas with its title set large, a heavy word against a light italic one, and the figures that matter in a hairline-divided row beneath it. The working part of the screen sits on a white sheet that rises over the black, with its main action in a notch cut into the corner. On Today and on each subject, a rotating stamp names the state of things: lime when you are on track, coral when you need to catch up, violet when there is nothing to do. Every class you have marked is a small clay sphere, white for present and coral for absent, so a subject's history reads at a glance before any number does. There is no theme switcher, because there is no second theme to switch to.
 
 </details>
 
@@ -258,7 +258,7 @@ The phone layout is the baseline, and the wider layouts do not change it.
 | --- | --- |
 | under 768px | Phone. Bottom dock, one column, drag-to-dismiss sheets. |
 | 768px and up | The dock becomes a sidebar rail; subjects become a card grid. |
-| 1024px and up | Today and each subject split into a working column plus a sticky summary rail. |
+| 1024px and up | Each subject splits into a sticky summary beside its history. |
 
 Two details depend on the *pointer* rather than the width, because that is what they are actually about:
 

@@ -10,11 +10,12 @@ import {
   startOfWeek,
   subMonths
 } from 'date-fns'
-import { CalendarOff, ChevronLeft, ChevronRight } from 'lucide-react'
+import { CalendarDays, CalendarOff, ChevronLeft, ChevronRight } from 'lucide-react'
 import { Empty } from '../components/Empty'
-import { Panel } from '../components/Panel'
-import { ScreenHead } from '../components/Shell'
+import { Hero } from '../components/Hero'
+import { Paper } from '../components/Panel'
 import { Sheet } from '../components/Sheet'
+import { Stamp } from '../components/Stamp'
 import { StatusControl } from '../components/StatusControl'
 import { cn } from '../lib/cn'
 import { dateKey, keyToDate } from '../lib/date'
@@ -127,59 +128,63 @@ export function Calendar() {
 
   return (
     <>
-      <ScreenHead
-        label="Backfill"
-        title="Calendar"
-        action={
-          atCurrentMonth ? null : (
-            <button
-              type="button"
-              onClick={() => setMonth(startOfMonth(keyToDate(today)))}
-              className="font-mono text-[0.65rem] tracking-[0.1em] text-accent uppercase active:opacity-60"
-            >
-              Today
-            </button>
-          )
-        }
-      />
+      <div className="px-2 md:px-0">
+        <Hero
+          title="Calendar"
+          lines={[{ text: 'Fill in', light: true }, { text: 'the gaps' }]}
+          eyebrow="Backfill any day"
+          aside={<Stamp text="Calendar" tone="violet" size={92} icon={<CalendarDays size={20} strokeWidth={2} />} />}
+          action={
+            atCurrentMonth ? null : (
+              <button
+                type="button"
+                onClick={() => setMonth(startOfMonth(keyToDate(today)))}
+                className="inline-flex h-9 items-center rounded-full border-[1.5px] border-snow/70 px-4 text-[0.82rem] font-semibold text-snow active:opacity-60"
+              >
+                Today
+              </button>
+            )
+          }
+        />
+      </div>
 
       {/* The month never needs the whole width of a desktop; past a point the
           cells just get larger without telling you anything more. */}
-      <Panel className="px-3 py-4 md:mx-auto md:max-w-[34rem] md:px-5 md:py-6">
-        <div className="mb-4 flex items-center justify-between px-2">
-          <button
-            type="button"
-            aria-label="Previous month"
-            onClick={() => setMonth((value) => subMonths(value, 1))}
-            className="grid h-9 w-9 place-items-center rounded-full text-ink-muted active:opacity-60"
-          >
-            <ChevronLeft size={16} />
-          </button>
-          <h2 aria-live="polite" className="readout text-[0.9rem] tracking-[0.04em] uppercase">
-            {format(month, 'MMM yyyy')}
+      <Paper className="md:mx-auto md:max-w-[36rem]">
+        <div className="mb-5 flex items-center justify-between gap-3">
+          <h2 aria-live="polite" className="min-w-0 truncate text-[1.6rem] leading-none font-extrabold tracking-[-0.035em]">
+            {format(month, 'MMMM')}{' '}
+            <span className="font-light text-ink-muted italic">{format(month, 'yyyy')}</span>
           </h2>
-          <button
-            type="button"
-            aria-label="Next month"
-            onClick={() => setMonth((value) => addMonths(value, 1))}
-            className="grid h-9 w-9 place-items-center rounded-full text-ink-muted active:opacity-60"
-          >
-            <ChevronRight size={16} />
-          </button>
+          <div className="flex shrink-0 gap-2">
+            <button
+              type="button"
+              aria-label="Previous month"
+              onClick={() => setMonth((value) => subMonths(value, 1))}
+              className="grid h-10 w-10 place-items-center rounded-full bg-mist text-ink transition-colors hover:bg-ink hover:text-snow active:opacity-60"
+            >
+              <ChevronLeft size={18} strokeWidth={2.4} />
+            </button>
+            <button
+              type="button"
+              aria-label="Next month"
+              onClick={() => setMonth((value) => addMonths(value, 1))}
+              className="grid h-10 w-10 place-items-center rounded-full bg-mist text-ink transition-colors hover:bg-ink hover:text-snow active:opacity-60"
+            >
+              <ChevronRight size={18} strokeWidth={2.4} />
+            </button>
+          </div>
         </div>
 
-        <div className="grid grid-cols-7" role="presentation">
+        <div className="grid grid-cols-7 border-b border-line pb-2" role="presentation">
           {[1, 2, 3, 4, 5, 6, 0].map((weekday) => (
-            <span
-              key={weekday}
-              className="pb-2 text-center font-mono text-[0.58rem] tracking-[0.08em] text-ink-faint uppercase"
-            >
-              {WEEKDAY_LABELS[weekday].slice(0, 1)}
+            <span key={weekday} className="text-center text-[0.78rem] text-ink-faint italic">
+              {WEEKDAY_LABELS[weekday].slice(0, 2)}
             </span>
           ))}
         </div>
 
-        <div className="grid grid-cols-7">
+        <div className="mt-2 grid grid-cols-7">
           {grid.map((day) => {
             const key = dateKey(day)
             const outside = !isSameMonth(day, month)
@@ -204,30 +209,30 @@ export function Calendar() {
                 }`}
                 aria-current={isToday ? 'date' : undefined}
                 className={cn(
-                  'relative grid aspect-square place-items-center font-mono text-[0.76rem] tabular-nums md:text-[0.85rem]',
-                  future ? 'text-ink-faint/30' : 'active:opacity-60',
+                  'relative grid aspect-square place-items-center text-[0.95rem] font-semibold tabular-nums md:text-[1.02rem]',
+                  future ? 'text-ink-faint/45' : 'active:opacity-60',
                   outside && !future && 'text-ink-faint'
                 )}
               >
                 <span
                   className={cn(
-                    'grid h-8 w-8 place-items-center rounded-full md:h-10 md:w-10',
-                    isToday && 'bg-accent text-bg',
+                    'grid h-9 w-9 place-items-center rounded-full md:h-11 md:w-11',
+                    isToday && 'bg-ink text-snow',
                     !isToday && !outside && !future && (off ? 'text-ink-faint' : 'text-ink'),
-                    off && !isToday && !future && 'line-through decoration-ink-faint/60',
+                    off && !isToday && !future && 'font-normal line-through decoration-ink-faint/70',
                     // With a pointer, days invite a click.
-                    !isToday && !future && 'md:transition-colors md:hover:bg-elevated'
+                    !isToday && !future && 'md:transition-colors md:hover:bg-mist'
                   )}
                 >
                   {format(day, 'd')}
                 </span>
-                {mark !== 'none' && !isToday ? (
+                {mark !== 'none' ? (
                   <span
                     aria-hidden
                     className={cn(
-                      'absolute bottom-1 h-1 w-1 rounded-full',
-                      mark === 'absent' && 'bg-danger',
-                      mark === 'present' && 'bg-accent',
+                      'absolute bottom-0.5 h-1.5 w-1.5 rounded-full md:bottom-1',
+                      mark === 'absent' && 'bg-coral',
+                      mark === 'present' && 'bg-lime',
                       mark === 'off' && 'bg-ink-faint'
                     )}
                   />
@@ -236,28 +241,28 @@ export function Calendar() {
             )
           })}
         </div>
-      </Panel>
 
-      <ul className="mt-5 flex flex-wrap justify-center gap-x-5 gap-y-2">
-        {(
-          [
-            ['bg-accent', 'Attended'],
-            ['bg-danger', 'Missed'],
-            ['bg-ink-faint', 'Off']
-          ] as const
-        ).map(([color, text]) => (
-          <li key={text} className="label flex items-center gap-1.5">
-            <span aria-hidden className={cn('h-1 w-1 rounded-full', color)} />
-            {text}
-          </li>
-        ))}
-        {terms.length > 0 ? (
-          <li className="label flex items-center gap-1.5">
-            <span aria-hidden className="font-mono text-ink-faint line-through">7</span>
-            No classes
-          </li>
-        ) : null}
-      </ul>
+        <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-2 border-t border-line pt-4">
+          {(
+            [
+              ['bg-lime', 'Attended'],
+              ['bg-coral', 'Missed'],
+              ['bg-ink-faint', 'Off']
+            ] as const
+          ).map(([color, text]) => (
+            <li key={text} className="flex items-center gap-2 text-[0.8rem] text-ink-muted italic">
+              <span aria-hidden className={cn('h-2 w-2 rounded-full', color)} />
+              {text}
+            </li>
+          ))}
+          {terms.length > 0 ? (
+            <li className="flex items-center gap-2 text-[0.8rem] text-ink-muted italic">
+              <span aria-hidden className="text-ink-faint not-italic line-through">7</span>
+              No classes
+            </li>
+          ) : null}
+        </ul>
+      </Paper>
 
       <Sheet
         open={selected !== null}
@@ -270,7 +275,7 @@ export function Calendar() {
       >
         {selectedSessions.length === 0 && !showTimetable ? (
           <Empty
-            icon={<CalendarOff size={18} strokeWidth={1.8} />}
+            icon={<CalendarOff size={18} strokeWidth={2} />}
             title="No classes expected"
             text={
               selectedHasTimetable
@@ -279,7 +284,7 @@ export function Calendar() {
             }
             action={
               selectedHasTimetable ? (
-                <button type="button" className="btn-secondary" onClick={() => setRevealed(selected)}>
+                <button type="button" className="btn-primary" onClick={() => setRevealed(selected)}>
                   Show timetable
                 </button>
               ) : null
@@ -287,7 +292,7 @@ export function Calendar() {
           />
         ) : selectedSessions.length === 0 ? (
           <Empty
-            icon={<CalendarOff size={18} strokeWidth={1.8} />}
+            icon={<CalendarOff size={18} strokeWidth={2} />}
             title="Nothing scheduled"
             text="No subject meets on this day, so there is nothing to record."
           />
@@ -299,14 +304,14 @@ export function Calendar() {
               <button
                 type="button"
                 onClick={() => setRevealed(selected)}
-                className="mb-5 font-mono text-[0.65rem] tracking-[0.1em] text-accent uppercase active:opacity-60"
+                className="mb-5 inline-flex h-9 items-center gap-1.5 rounded-full border-[1.5px] border-ink px-4 text-[0.82rem] font-semibold active:opacity-60"
               >
-                +Show full timetable
+                Show full timetable
               </button>
             ) : null}
 
-            <div className="mb-6 flex gap-3">
-              <button type="button" className="btn-secondary flex-1" onClick={() => markWholeDay('present')}>
+            <div className="mb-7 flex gap-3">
+              <button type="button" className="btn-primary flex-1" onClick={() => markWholeDay('present')}>
                 All present
               </button>
               <button type="button" className="btn-secondary flex-1" onClick={() => markWholeDay('holiday')}>
@@ -314,25 +319,27 @@ export function Calendar() {
               </button>
             </div>
 
-            <div className="space-y-5">
+            <div className="space-y-6">
               {selectedSessions.map((slot) => (
                 <div key={`${slot.subject.id}-${slot.sessionIndex}`}>
-                  <div className="mb-2.5 flex items-center gap-2">
+                  <div className="mb-3 flex items-center gap-2.5">
                     <span
                       aria-hidden
-                      className="h-1.5 w-1.5 shrink-0 rounded-full"
+                      className="h-2.5 w-2.5 shrink-0 rounded-full"
                       style={{ backgroundColor: slot.subject.color }}
                     />
-                    <p className="min-w-0 flex-1 truncate text-[0.85rem]">{slot.subject.name}</p>
-                    <span className="label shrink-0">
+                    <p className="min-w-0 flex-1 truncate text-[1rem] font-bold tracking-[-0.015em]">
+                      {slot.subject.name}
+                    </p>
+                    <span className="shrink-0 text-[0.8rem] text-ink-muted italic">
                       {slot.sessionIndex > 1
-                        ? `S${slot.sessionIndex}`
+                        ? `Session ${slot.sessionIndex}`
                         : SUBJECT_TYPE_LABELS[slot.subject.subjectType]}
                     </span>
                   </div>
 
                   {slot.unscheduled ? (
-                    <p className="mb-2 font-mono text-[0.6rem] tracking-[0.06em] text-ink-faint uppercase">
+                    <p className="mb-2.5 text-[0.78rem] text-ink-faint italic">
                       Recorded before the timetable changed
                     </p>
                   ) : null}

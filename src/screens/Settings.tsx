@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
-import { Check, ChevronRight, Download, Eraser, LogOut, Smartphone, Trash2 } from 'lucide-react'
+import { Check, ChevronRight, Download, Eraser, LogOut, Plus, Smartphone, Trash2, UserRound } from 'lucide-react'
 import { ConfirmDialog } from '../components/ConfirmDialog'
-import { DataRow, Panel, SectionHead } from '../components/Panel'
-import { ScreenHead } from '../components/Shell'
+import { Hero } from '../components/Hero'
+import { DataRow, HeadAction, Paper, SectionHead, StatRow } from '../components/Panel'
 import { Sheet } from '../components/Sheet'
+import { Stamp } from '../components/Stamp'
 import { TermForm } from '../components/TermForm'
 import { instituteCalendar, presetDraft, suggestPreset } from '../lib/academicCalendar'
 import { buildCsv, downloadCsv } from '../lib/csv'
@@ -26,6 +27,12 @@ import {
 } from '../types'
 
 const PHASE_LABEL = { current: 'Now', upcoming: 'Next', ended: 'Ended' } as const
+
+const PHASE_CHIP = {
+  current: 'bg-lime text-night',
+  upcoming: 'bg-violet-wash text-violet-deep',
+  ended: 'bg-mist text-ink-muted'
+} as const
 
 export function Settings() {
   const navigate = useNavigate()
@@ -180,202 +187,214 @@ export function Settings() {
 
   return (
     <>
-      <ScreenHead label={isDemo ? 'Demo session' : (email ?? 'This device')} title="Settings" />
+      <div className="px-2 md:px-0">
+        <Hero
+          title="Settings"
+          lines={[{ text: 'Make it', light: true }, { text: 'yours' }]}
+          eyebrow={isDemo ? 'Demo session' : (email ?? 'This device')}
+          aside={<Stamp text="Profile" tone="lime" size={92} icon={<UserRound size={20} strokeWidth={2} />} />}
+        >
+          <StatRow
+            surface="night"
+            className="mt-7"
+            items={[
+              { label: 'Subjects', value: String(subjects.length) },
+              { label: 'Records', value: String(records.length) },
+              { label: 'Semesters', value: String(terms.length) }
+            ]}
+          />
+        </Hero>
+      </div>
 
-      {/* Two independent groups, so they sit side by side rather than making
-          a wide screen scroll for no reason. */}
-      <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-8">
-      <div>
-      <Panel className="px-5 py-5">
-        <p className="label mb-4">Defaults</p>
-
-        <div className="space-y-4">
+      <Paper>
+        {/* Two independent groups, so they sit side by side rather than making
+            a wide screen scroll for no reason. */}
+        <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-12">
           <div>
-            <label className="label mb-2.5 block" htmlFor="settings-branch">
-              Branch
-            </label>
-            <select
-              id="settings-branch"
-              className="field"
-              value={branch}
-              onChange={(event) => setBranch(event.target.value)}
-            >
-              {/* A value stored by an older release may not be in the list. */}
-              {(BRANCHES.includes(branch) ? BRANCHES : [branch, ...BRANCHES]).map((item) => (
-                <option key={item} value={item}>
-                  {item}
-                </option>
-              ))}
-            </select>
+            <SectionHead label="Defaults" />
+
+            <div className="mt-5 space-y-5">
+              <div>
+                <label className="field-label" htmlFor="settings-branch">
+                  Branch
+                </label>
+                <select
+                  id="settings-branch"
+                  className="field"
+                  value={branch}
+                  onChange={(event) => setBranch(event.target.value)}
+                >
+                  {/* A value stored by an older release may not be in the list. */}
+                  {(BRANCHES.includes(branch) ? BRANCHES : [branch, ...BRANCHES]).map((item) => (
+                    <option key={item} value={item}>
+                      {item}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="field-label" htmlFor="settings-semester">
+                    Semester
+                  </label>
+                  <input
+                    id="settings-semester"
+                    className="field"
+                    type="number"
+                    inputMode="numeric"
+                    min={MIN_SEMESTER}
+                    max={MAX_SEMESTER}
+                    value={semester}
+                    onChange={(event) => setSemester(event.target.value)}
+                  />
+                </div>
+                <div>
+                  <label className="field-label" htmlFor="settings-target">
+                    Target %
+                  </label>
+                  <input
+                    id="settings-target"
+                    className="field"
+                    type="number"
+                    inputMode="numeric"
+                    min={MIN_TARGET}
+                    max={MAX_TARGET}
+                    value={target}
+                    onChange={(event) => setTarget(event.target.value)}
+                  />
+                </div>
+              </div>
+
+              <p className="text-[0.82rem] leading-relaxed text-ink-muted italic">
+                Every subject is held to its own target. This one is the starting point for new
+                subjects; existing subjects keep theirs.
+              </p>
+
+              {!valid ? (
+                <p role="alert" className="text-[0.82rem] font-semibold text-coral-deep">
+                  Semester must be {MIN_SEMESTER}–{MAX_SEMESTER} and target {MIN_TARGET}–{MAX_TARGET}.
+                </p>
+              ) : null}
+
+              <button
+                type="button"
+                className={cn('w-full', dirty && valid ? 'btn-primary' : 'btn-secondary')}
+                disabled={!valid || !dirty || saving}
+                onClick={() => void save()}
+              >
+                {saving ? 'Saving' : dirty ? 'Save' : 'Saved'}
+              </button>
+            </div>
+
+            <div className="mt-10">
+              <SectionHead
+                label="Semesters"
+                action={
+                  <HeadAction onClick={() => openTerm(null)}>
+                    <Plus size={14} strokeWidth={2.6} />
+                    Add
+                  </HeadAction>
+                }
+              />
+
+              {terms.length === 0 ? (
+                <p className="py-4 text-[0.86rem] leading-relaxed text-ink-muted italic">
+                  No dates yet, so every week on your timetable counts as a class week: breaks, exam
+                  weeks and vacations included.
+                </p>
+              ) : (
+                [...terms].reverse().map((term) => {
+                  const phase = termPhase(term, today)
+                  const breakCount = term.breaks.length
+                  return (
+                    <DataRow key={term.id} onClick={() => openTerm(term)} className="hover-row rounded-2xl md:px-2">
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[1.02rem] font-extrabold tracking-[-0.025em]">
+                          {termName(term)}
+                        </span>
+                        <span className="mt-1 block truncate text-[0.8rem] text-ink-muted italic">
+                          {formatRange(term.start, term.end)}
+                          {breakCount > 0 ? ` · ${breakCount} ${breakCount === 1 ? 'break' : 'breaks'}` : ''}
+                          {term.estimated ? ' · estimated' : ''}
+                        </span>
+                      </span>
+                      <span className={cn('chip', PHASE_CHIP[phase])}>{PHASE_LABEL[phase]}</span>
+                      <ChevronRight size={16} className="shrink-0 text-ink-faint" />
+                    </DataRow>
+                  )
+                })
+              )}
+
+              {strayMarks.length > 0 ? (
+                <ActionRow
+                  icon={<Eraser size={17} strokeWidth={2} />}
+                  title={`Clear ${strayMarks.length} ${strayMarks.length === 1 ? 'mark' : 'marks'} on days off`}
+                  detail="Holidays and cancellations marked in a break or after a semester ended"
+                  onClick={() => setConfirmTidy(true)}
+                />
+              ) : null}
+            </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="label mb-2.5 block" htmlFor="settings-semester">
-                Semester
-              </label>
-              <input
-                id="settings-semester"
-                className="field"
-                type="number"
-                inputMode="numeric"
-                min={MIN_SEMESTER}
-                max={MAX_SEMESTER}
-                value={semester}
-                onChange={(event) => setSemester(event.target.value)}
+          <div className="mt-10 lg:mt-0">
+            <SectionHead label="Data" />
+
+            <ActionRow
+              icon={<Download size={17} strokeWidth={2} />}
+              title="Export CSV"
+              detail={`${records.length} ${records.length === 1 ? 'record' : 'records'} · ${subjects.length} ${subjects.length === 1 ? 'subject' : 'subjects'}`}
+              onClick={exportData}
+            />
+
+            {canInstall ? (
+              <ActionRow
+                icon={<Smartphone size={17} strokeWidth={2} />}
+                title="Install app"
+                detail="Add to your home screen"
+                onClick={() => void install()}
               />
-            </div>
-            <div>
-              <label className="label mb-2.5 block" htmlFor="settings-target">
-                Target %
-              </label>
-              <input
-                id="settings-target"
-                className="field"
-                type="number"
-                inputMode="numeric"
-                min={MIN_TARGET}
-                max={MAX_TARGET}
-                value={target}
-                onChange={(event) => setTarget(event.target.value)}
-              />
-            </div>
-          </div>
-
-          <p className="text-[0.74rem] leading-relaxed text-ink-faint">
-            Every subject is held to its own target. This one is the starting point for new
-            subjects; existing subjects keep theirs.
-          </p>
-
-          {!valid ? (
-            <p role="alert" className="text-[0.75rem] text-danger">
-              Semester must be {MIN_SEMESTER}–{MAX_SEMESTER} and target {MIN_TARGET}–{MAX_TARGET}.
-            </p>
-          ) : null}
-
-          <button
-            type="button"
-            className={cn('w-full', dirty && valid ? 'btn-primary' : 'btn-secondary')}
-            disabled={!valid || !dirty || saving}
-            onClick={() => void save()}
-          >
-            {saving ? 'Saving' : dirty ? 'Save' : 'Saved'}
-          </button>
-        </div>
-      </Panel>
-
-      <div className="mt-7">
-        <SectionHead
-          label="Semesters"
-          action={
-            <button
-              type="button"
-              onClick={() => openTerm(null)}
-              className="font-mono text-[0.65rem] tracking-[0.1em] text-accent uppercase active:opacity-60"
-            >
-              +Add
-            </button>
-          }
-        />
-
-        {terms.length === 0 ? (
-          <p className="py-4 text-[0.78rem] leading-relaxed text-ink-faint">
-            No dates yet, so every week on your timetable counts as a class week: breaks, exam
-            weeks and vacations included.
-          </p>
-        ) : (
-          [...terms].reverse().map((term) => {
-            const phase = termPhase(term, today)
-            const breakCount = term.breaks.length
-            return (
-              <DataRow key={term.id} onClick={() => openTerm(term)} className="hover-row md:px-2">
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate font-mono text-[0.82rem] tracking-[0.02em] text-ink uppercase">
-                    {termName(term)}
-                  </span>
-                  <span className="mt-1 block truncate font-mono text-[0.6rem] tracking-[0.08em] text-ink-faint uppercase">
-                    {formatRange(term.start, term.end)}
-                    {breakCount > 0 ? ` · ${breakCount} ${breakCount === 1 ? 'break' : 'breaks'}` : ''}
-                    {term.estimated ? ' · estimated' : ''}
-                  </span>
+            ) : installed ? (
+              <DataRow className="py-4">
+                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-lime text-night">
+                  <Check size={17} strokeWidth={2.6} />
                 </span>
-                <span className={cn('label shrink-0', phase === 'current' && 'text-accent')}>
-                  {PHASE_LABEL[phase]}
-                </span>
-                <ChevronRight size={15} className="shrink-0 text-ink-faint" />
+                <div className="min-w-0 flex-1">
+                  <p className="text-[0.98rem] font-bold tracking-[-0.015em]">Installed</p>
+                  <p className="mt-0.5 text-[0.8rem] text-ink-muted italic">Running as an app</p>
+                </div>
               </DataRow>
-            )
-          })
-        )}
+            ) : null}
 
-        {strayMarks.length > 0 ? (
-          <ActionRow
-            icon={<Eraser size={16} strokeWidth={1.9} />}
-            title={`Clear ${strayMarks.length} ${strayMarks.length === 1 ? 'mark' : 'marks'} on days off`}
-            detail="Holidays and cancellations marked in a break or after a semester ended"
-            onClick={() => setConfirmTidy(true)}
-          />
-        ) : null}
-      </div>
-      </div>
+            {cloud && !isDemo ? (
+              <ActionRow
+                icon={<LogOut size={17} strokeWidth={2} />}
+                title="Sign out"
+                detail="Also clears this device's cached copy"
+                onClick={() => setConfirmSignOut(true)}
+              />
+            ) : null}
 
-      <div className="mt-7 lg:mt-0">
-        <SectionHead label="Data" />
+            <ActionRow
+              icon={<Trash2 size={17} strokeWidth={2} />}
+              title={isDemo ? 'Leave demo' : 'Delete everything'}
+              detail={
+                isDemo
+                  ? 'Clear the sample data'
+                  : cloud
+                    ? 'Removes every subject and record from your account'
+                    : 'Removes every subject and record from this device'
+              }
+              destructive
+              onClick={() => setConfirmWipe(true)}
+            />
 
-        <ActionRow
-          icon={<Download size={16} strokeWidth={1.9} />}
-          title="Export CSV"
-          detail={`${records.length} ${records.length === 1 ? 'record' : 'records'} · ${subjects.length} ${subjects.length === 1 ? 'subject' : 'subjects'}`}
-          onClick={exportData}
-        />
-
-        {canInstall ? (
-          <ActionRow
-            icon={<Smartphone size={16} strokeWidth={1.9} />}
-            title="Install app"
-            detail="Add to your home screen"
-            onClick={() => void install()}
-          />
-        ) : installed ? (
-          <DataRow>
-            <span className="shrink-0 text-accent">
-              <Check size={16} strokeWidth={1.9} />
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="text-[0.85rem]">Installed</p>
-              <p className="label mt-1.5">Running as an app</p>
-            </div>
-          </DataRow>
-        ) : null}
-
-        {cloud && !isDemo ? (
-          <ActionRow
-            icon={<LogOut size={16} strokeWidth={1.9} />}
-            title="Sign out"
-            detail="Also clears this device's cached copy"
-            onClick={() => setConfirmSignOut(true)}
-          />
-        ) : null}
-
-        <ActionRow
-          icon={<Trash2 size={16} strokeWidth={1.9} />}
-          title={isDemo ? 'Leave demo' : 'Delete everything'}
-          detail={
-            isDemo
-              ? 'Clear the sample data'
-              : cloud
-                ? 'Removes every subject and record from your account'
-                : 'Removes every subject and record from this device'
-          }
-          destructive
-          onClick={() => setConfirmWipe(true)}
-        />
-      </div>
-      </div>
-
-      <p className="mt-8 text-center font-mono text-[0.6rem] leading-relaxed tracking-[0.08em] text-ink-faint uppercase">
-        Only present and absent count
-      </p>
+            <p className="mt-8 text-[0.82rem] text-ink-faint italic">
+              Only present and absent count. Cancellations and holidays never move a number.
+            </p>
+          </div>
+        </div>
+      </Paper>
 
       <Sheet
         open={termSheetOpen}
@@ -399,11 +418,11 @@ export function Settings() {
         />
 
         {editingTerm ? (
-          <div className="mt-7 border-t border-line pt-6">
+          <div className="mt-8 border-t border-line pt-6">
             <button type="button" className="btn-danger w-full" onClick={() => void removeTerm()}>
-              <Trash2 size={14} /> Remove semester
+              <Trash2 size={16} /> Remove semester
             </button>
-            <p className="mt-3 text-[0.72rem] leading-relaxed text-ink-faint">
+            <p className="mt-3 text-[0.8rem] leading-relaxed text-ink-muted italic">
               Only the dates go. Attendance you marked in this semester stays.
             </p>
           </div>
@@ -468,12 +487,22 @@ function ActionRow({
   destructive?: boolean
 }) {
   return (
-    <DataRow onClick={onClick} className="py-4">
-      <span className={cn('shrink-0', destructive ? 'text-danger' : 'text-ink-muted')}>{icon}</span>
-      <span className="min-w-0 flex-1">
-        <span className={cn('block text-[0.85rem]', destructive && 'text-danger')}>{title}</span>
-        <span className="label mt-1.5 block normal-case">{detail}</span>
+    <DataRow onClick={onClick} className="hover-row rounded-2xl py-4 md:px-2">
+      <span
+        className={cn(
+          'grid h-11 w-11 shrink-0 place-items-center rounded-full',
+          destructive ? 'bg-coral-wash text-coral-deep' : 'bg-mist text-ink'
+        )}
+      >
+        {icon}
       </span>
+      <span className="min-w-0 flex-1">
+        <span className={cn('block text-[0.98rem] font-bold tracking-[-0.015em]', destructive && 'text-coral-deep')}>
+          {title}
+        </span>
+        <span className="mt-0.5 block text-[0.8rem] leading-snug text-ink-muted italic">{detail}</span>
+      </span>
+      <ChevronRight size={16} className="shrink-0 text-ink-faint" />
     </DataRow>
   )
 }

@@ -31,20 +31,20 @@ export class ErrorBoundary extends Component<Props, State> {
     return (
       <div className="flex h-full items-center justify-center px-6">
         <div className="w-full max-w-[22rem] text-center">
-          <h1 className="readout text-[1.3rem]">Something broke</h1>
-          <p className="mt-3 text-[0.85rem] leading-relaxed text-ink-muted">
+          <h1 className="display text-[2.4rem] text-snow">Something <span className="display-light">broke</span></h1>
+          <p className="mt-4 text-[0.92rem] leading-relaxed text-snow-muted">
             Your attendance is safe — it is stored on this device and in your account. Reloading
             usually clears this.
           </p>
           <button
             type="button"
-            className="btn-primary mt-7 w-full"
+            className="btn-light mt-8 w-full"
             onClick={() => window.location.assign('/')}
           >
             Reload
           </button>
           {import.meta.env.DEV ? (
-            <pre className="mt-6 overflow-x-auto rounded-2xl border border-line p-3 text-left font-mono text-[0.68rem] text-ink-muted">
+            <pre className="mt-6 overflow-x-auto rounded-2xl border border-night-line p-3 text-left font-mono text-[0.68rem] text-snow-muted">
               {error.message}
             </pre>
           ) : null}

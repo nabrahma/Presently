@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <!--
       user-scalable=no is normally an accessibility mistake. Here the app is a
-      fixed single-screen instrument with no reflowing text to enlarge, and
+      fixed single-screen app with no reflowing text to enlarge, and
       pinch-zoom on a PWA reads as a broken web page rather than a feature.
       Text still scales with the system font-size setting.
     -->
@@ -26,7 +26,7 @@
     <meta name="apple-mobile-web-app-title" content="Presently" />
     <!-- Draws the status bar over the app so the black canvas runs edge to edge. -->
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="theme-color" content="#060806" />
+    <meta name="theme-color" content="#000000" />
     <meta name="color-scheme" content="dark" />
 
     <meta property="og:type" content="website" />
@@ -44,14 +44,14 @@
       body {
         margin: 0;
         height: 100%;
-        background: #060806;
+        background: #000000;
       }
     </style>
   </head>
   <body>
     <div id="root"></div>
     <noscript>
-      <div style="padding: 2rem; color: #e7ede4; font-family: system-ui, sans-serif">
+      <div style="padding: 2rem; color: #ffffff; font-family: system-ui, sans-serif">
         <h1>JavaScript is required</h1>
         <p>Presently needs JavaScript enabled to load your attendance.</p>
       </div>

@@ -1,7 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
-import { ArrowRight, Loader2, MailCheck } from 'lucide-react'
+import { ArrowRight, Loader2, MailCheck, Rocket } from 'lucide-react'
 import { Booting } from '../components/Booting'
+import { Hero, LoopArrow } from '../components/Hero'
+import { Paper } from '../components/Panel'
+import { Wordmark } from '../components/Shell'
+import { Stamp } from '../components/Stamp'
 import { cn } from '../lib/cn'
 import { useStore } from '../lib/store'
 import { describeError, supabase } from '../lib/supabaseClient'
@@ -110,177 +114,191 @@ export function Auth() {
   if (sentTo) {
     return (
       <Frame>
-        <div className="grid h-11 w-11 place-items-center rounded-full border border-line text-accent">
-          <MailCheck size={19} strokeWidth={1.8} />
-        </div>
-        <h1 className="readout mt-7 text-[1.6rem] leading-tight">Check your inbox</h1>
-        <p className="mt-3 text-[0.88rem] leading-relaxed text-ink-muted">
-          A sign-in link is on its way to <span className="text-ink">{sentTo}</span>. Open it in this
-          browser to continue.
-        </p>
-        <button
-          type="button"
-          className="btn-secondary mt-8 w-full"
-          disabled={cooldown > 0 || busy}
-          onClick={() => {
-            setSentTo('')
-            setEmail(sentTo)
-          }}
-        >
-          {cooldown > 0 ? `Retry in ${cooldown}s` : 'Use a different email'}
-        </button>
+        <Paper>
+          <div className="grid h-14 w-14 place-items-center rounded-full bg-lime text-night">
+            <MailCheck size={22} strokeWidth={2} />
+          </div>
+          <h1 className="display mt-6 text-[2.3rem]">
+            Check your <span className="display-light">inbox</span>
+          </h1>
+          <p className="mt-4 text-[0.95rem] leading-relaxed text-ink-muted">
+            A sign-in link is on its way to <span className="font-bold text-ink">{sentTo}</span>. Open it
+            in this browser to continue.
+          </p>
+          <button
+            type="button"
+            className="btn-secondary mt-8 w-full"
+            disabled={cooldown > 0 || busy}
+            onClick={() => {
+              setSentTo('')
+              setEmail(sentTo)
+            }}
+          >
+            {cooldown > 0 ? `Retry in ${cooldown}s` : 'Use a different email'}
+          </button>
+        </Paper>
       </Frame>
     )
   }
 
   return (
     <Frame>
-      <div className="flex items-baseline gap-2">
-        <span className="font-mono text-[0.95rem] tracking-[-0.02em]">Presently</span>
-        <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-accent" />
+      <div className="relative px-2">
+        <div className="mb-8">
+          <Wordmark size="lg" />
+        </div>
+        <Hero
+          title="Know what you can miss"
+          lines={[{ text: 'Know what' }, { text: 'you can', light: true }, { text: 'miss.' }]}
+          max={4.6}
+        >
+          <p className="mt-5 max-w-[13rem] text-[0.95rem] leading-relaxed text-snow-muted">
+            Attendance, without the mental arithmetic. Mark what happened; Presently does the rest.
+          </p>
+        </Hero>
+        <LoopArrow className="pointer-events-none absolute right-12 bottom-6 h-32 w-20 text-snow" />
+        <Stamp
+          text="Start"
+          tone="violet"
+          size={92}
+          icon={<Rocket size={20} strokeWidth={2} />}
+          className="absolute right-1 -bottom-10 z-20"
+        />
       </div>
 
-      <h1 className="mt-8 text-[1.75rem] leading-[1.15] tracking-[-0.02em]">
-        Attendance, without
-        <br />
-        the mental arithmetic.
-      </h1>
-      <p className="mt-4 text-[0.88rem] leading-relaxed text-ink-muted">
-        Mark what happened. Presently works out how many classes you can still miss.
-      </p>
-
-      {cloud ? (
-        <>
-          <div role="tablist" aria-label="Account action" className="mt-8 flex gap-2">
-            {(
-              [
-                ['signIn', 'Sign in'],
-                ['signUp', 'Create account']
-              ] as const
-            ).map(([key, label]) => (
-              <button
-                key={key}
-                role="tab"
-                type="button"
-                aria-selected={mode === key}
-                onClick={() => {
-                  setMode(key)
-                  setError('')
-                }}
-                className={cn(
-                  'rounded-full border px-4 py-2.5 font-mono text-[0.65rem] tracking-[0.1em] uppercase transition-colors',
-                  mode === key ? 'border-accent bg-accent text-bg' : 'border-line text-ink-muted'
-                )}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-
-          <form onSubmit={submit} noValidate className="mt-6 space-y-4">
-            <div>
-              <label className="label mb-2.5 block" htmlFor="auth-email">
-                Email
-              </label>
-              <input
-                id="auth-email"
-                className="field"
-                type="email"
-                inputMode="email"
-                autoComplete="email"
-                autoCapitalize="none"
-                spellCheck={false}
-                required
-                value={email}
-                placeholder="you@college.edu"
-                onChange={(event) => {
-                  setEmail(event.target.value)
-                  if (error) setError('')
-                }}
-              />
+      <Paper bodyClassName="pt-14">
+        {cloud ? (
+          <>
+            <div role="tablist" aria-label="Account action" className="flex items-center">
+              {(
+                [
+                  ['signIn', 'Sign in'],
+                  ['signUp', 'Create account']
+                ] as const
+              ).map(([key, label], index) => (
+                <button
+                  key={key}
+                  role="tab"
+                  type="button"
+                  aria-selected={mode === key}
+                  onClick={() => {
+                    setMode(key)
+                    setError('')
+                  }}
+                  className={cn(
+                    'text-[1.05rem] font-semibold transition-colors',
+                    index > 0 && 'ml-4 border-l border-line pl-4',
+                    mode === key ? 'text-violet-deep italic' : 'text-ink hover:text-ink-muted'
+                  )}
+                >
+                  {label}
+                </button>
+              ))}
             </div>
 
-            {method === 'password' ? (
+            <form onSubmit={submit} noValidate className="mt-6 space-y-5">
               <div>
-                <label className="label mb-2.5 block" htmlFor="auth-password">
-                  Password
+                <label className="field-label" htmlFor="auth-email">
+                  Email
                 </label>
                 <input
-                  id="auth-password"
+                  id="auth-email"
                   className="field"
-                  type="password"
-                  minLength={6}
-                  autoComplete={mode === 'signUp' ? 'new-password' : 'current-password'}
+                  type="email"
+                  inputMode="email"
+                  autoComplete="email"
+                  autoCapitalize="none"
+                  spellCheck={false}
                   required
-                  value={password}
-                  placeholder="At least 6 characters"
+                  value={email}
+                  placeholder="you@college.edu"
                   onChange={(event) => {
-                    setPassword(event.target.value)
+                    setEmail(event.target.value)
                     if (error) setError('')
                   }}
                 />
               </div>
-            ) : null}
 
-            {error ? (
-              <p
-                role="alert"
-                className="rounded-2xl border border-danger/30 bg-danger-wash px-4 py-3 text-[0.78rem] text-danger"
-              >
-                {error}
-              </p>
-            ) : null}
+              {method === 'password' ? (
+                <div>
+                  <label className="field-label" htmlFor="auth-password">
+                    Password
+                  </label>
+                  <input
+                    id="auth-password"
+                    className="field"
+                    type="password"
+                    minLength={6}
+                    autoComplete={mode === 'signUp' ? 'new-password' : 'current-password'}
+                    required
+                    value={password}
+                    placeholder="At least 6 characters"
+                    onChange={(event) => {
+                      setPassword(event.target.value)
+                      if (error) setError('')
+                    }}
+                  />
+                </div>
+              ) : null}
 
-            <button type="submit" className="btn-primary w-full" disabled={busy}>
-              {busy ? (
-                <Loader2 size={15} className="motion-safe:animate-spin" />
-              ) : (
-                <>
-                  {method === 'link' ? 'Send link' : mode === 'signUp' ? 'Create account' : 'Sign in'}
-                  <ArrowRight size={14} strokeWidth={2.2} />
-                </>
-              )}
+              {error ? (
+                <p
+                  role="alert"
+                  className="rounded-2xl bg-coral-wash px-4 py-3 text-[0.86rem] font-semibold text-coral-deep"
+                >
+                  {error}
+                </p>
+              ) : null}
+
+              <button type="submit" className="btn-primary w-full" disabled={busy}>
+                {busy ? (
+                  <Loader2 size={16} className="motion-safe:animate-spin" />
+                ) : (
+                  <>
+                    {method === 'link' ? 'Send link' : mode === 'signUp' ? 'Create account' : 'Sign in'}
+                    <ArrowRight size={16} strokeWidth={2.4} />
+                  </>
+                )}
+              </button>
+            </form>
+
+            <button
+              type="button"
+              className="mx-auto mt-4 block text-[0.88rem] font-semibold text-ink-muted underline-offset-4 hover:underline active:opacity-60"
+              onClick={() => {
+                setMethod(method === 'link' ? 'password' : 'link')
+                setError('')
+              }}
+            >
+              {method === 'link' ? 'Use a password' : 'Email me a link'}
             </button>
-          </form>
+          </>
+        ) : (
+          <p className="rounded-2xl bg-mist px-4 py-4 text-[0.9rem] leading-relaxed text-ink-muted">
+            No Supabase credentials in this build, so accounts and sync are off. Everything else works
+            and stays on this device.
+          </p>
+        )}
 
-          <button
-            type="button"
-            className="mx-auto mt-4 block font-mono text-[0.65rem] tracking-[0.08em] text-ink-muted uppercase active:opacity-60"
-            onClick={() => {
-              setMethod(method === 'link' ? 'password' : 'link')
-              setError('')
-            }}
-          >
-            {method === 'link' ? 'Use a password' : 'Email me a link'}
-          </button>
-        </>
-      ) : (
-        <p className="mt-8 rounded-2xl border border-line px-4 py-4 text-[0.8rem] leading-relaxed text-ink-muted">
-          No Supabase credentials in this build, so accounts and sync are off. Everything else works
-          and stays on this device.
-        </p>
-      )}
+        <div className="my-7 flex items-center gap-3">
+          <span className="h-px flex-1 bg-line" />
+          <span className="text-[0.82rem] text-ink-faint italic">or</span>
+          <span className="h-px flex-1 bg-line" />
+        </div>
 
-      <div className="my-7 flex items-center gap-3">
-        <span className="h-px flex-1 bg-line" />
-        <span className="label">or</span>
-        <span className="h-px flex-1 bg-line" />
-      </div>
+        <button
+          type="button"
+          className="btn-secondary w-full"
+          onClick={() => {
+            startDemo()
+            navigate('/', { replace: true })
+          }}
+        >
+          Explore sample data
+        </button>
 
-      <button
-        type="button"
-        className="btn-secondary w-full"
-        onClick={() => {
-          startDemo()
-          navigate('/', { replace: true })
-        }}
-      >
-        Explore sample data
-      </button>
-
-      <p className="mt-8 text-center font-mono text-[0.6rem] tracking-[0.08em] text-ink-faint uppercase">
-        Private to your account
-      </p>
+        <p className="mt-7 text-center text-[0.82rem] text-ink-faint italic">Private to your account</p>
+      </Paper>
     </Frame>
   )
 }
@@ -290,10 +308,10 @@ function Frame({ children }: { children: ReactNode }) {
   return (
     <div className="scroll-region h-full">
       <div
-        className="mx-auto flex min-h-full w-full max-w-[26rem] flex-col justify-center px-6"
+        className="mx-auto flex min-h-full w-full max-w-[28rem] flex-col justify-center px-3"
         style={{
-          paddingTop: 'max(2rem, env(safe-area-inset-top))',
-          paddingBottom: 'max(2rem, env(safe-area-inset-bottom))'
+          paddingTop: 'max(1.5rem, env(safe-area-inset-top))',
+          paddingBottom: 'max(1rem, env(safe-area-inset-bottom))'
         }}
       >
         {children}
@@ -301,4 +319,3 @@ function Frame({ children }: { children: ReactNode }) {
     </div>
   )
 }
-

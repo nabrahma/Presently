@@ -1,37 +1,54 @@
-@import '@fontsource-variable/geist';
-@import '@fontsource-variable/geist-mono';
+@import '@fontsource-variable/plus-jakarta-sans';
+@import '@fontsource-variable/plus-jakarta-sans/wght-italic.css';
 @import 'tailwindcss';
 
 /*
-  Presently is a single committed look: a black instrument panel with one
-  green accent. Every colour lives here and nowhere else.
+  Presently is two surfaces. Night is the black canvas: screen titles, object
+  cards and the dock. Paper is the white sheet the work happens on. Type does
+  the rest: heavy geometric words beside light italic ones, italic captions
+  over large figures. Every colour lives here and nowhere else.
 */
 @theme {
-  --font-sans: 'Geist Variable', ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --font-mono: 'Geist Mono Variable', ui-monospace, 'SF Mono', monospace;
+  --font-sans: 'Plus Jakarta Sans Variable', ui-sans-serif, system-ui, -apple-system, sans-serif;
 
-  /* Near-black, very slightly green, so the accent reads as belonging to it. */
-  --color-bg: #060806;
-  --color-surface: #0d100d;
-  --color-elevated: #161a16;
-  --color-line: #232922;
-  --color-line-strong: #363d35;
+  /* Night: the canvas and everything that sits directly on it. */
+  --color-night: #000000;
+  --color-night-raised: #121214;
+  --color-night-line: #2b2b30;
+  --color-snow: #ffffff;
+  --color-snow-muted: #a6a6b0;
+  --color-snow-faint: #6c6c76;
 
-  --color-ink: #e7ede4;
-  --color-ink-muted: #8b948a;
-  --color-ink-faint: #5c645b;
+  /* Paper: the white working surface. */
+  --color-paper: #ffffff;
+  --color-mist: #f2f2f6;
+  --color-ink: #0b0b0d;
+  --color-ink-muted: #5f5f6c;
+  --color-ink-faint: #9d9daa;
+  --color-line: #e6e6ed;
+  --color-line-strong: #c8c8d3;
 
-  --color-accent: #7fc99a;
-  --color-accent-solid: #2c6b45;
-  --color-accent-ink: #f0faf3;
-  --color-accent-wash: #101d15;
+  /*
+    Accents. Each has a fill, a wash for quiet backgrounds, and a deep shade
+    for text on paper, where the bright fills alone are too pale to read.
+  */
+  --color-lime: #44e260;
+  --color-lime-wash: #e3fbe7;
+  --color-lime-deep: #187a2f;
 
-  --color-danger: #e8836f;
-  --color-danger-solid: #7a2e22;
-  --color-danger-wash: #1e100d;
-  --color-warn: #d9a94c;
+  --color-violet: #7b7bf6;
+  --color-violet-wash: #ececfe;
+  --color-violet-deep: #4646d2;
 
-  --radius-panel: 1.375rem;
+  --color-coral: #ff5a3c;
+  --color-coral-wash: #ffebe6;
+  --color-coral-deep: #c9361a;
+
+  --color-amber: #f6b43f;
+  --color-amber-deep: #94600a;
+
+  --radius-paper: 2rem;
+  --radius-card: 1.5rem;
 
   --ease-ios: cubic-bezier(0.32, 0.72, 0, 1);
 }
@@ -53,8 +70,8 @@
     margin: 0;
     overflow: hidden;
     overscroll-behavior: none;
-    background-color: var(--color-bg);
-    color: var(--color-ink);
+    background-color: var(--color-night);
+    color: var(--color-snow);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
   }
@@ -97,14 +114,14 @@
   /* A pointer can hit smaller targets, so rows may respond to hover. */
   @media (hover: hover) {
     .hover-row:hover {
-      background-color: var(--color-surface);
+      background-color: var(--color-mist);
     }
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-accent);
+    outline: 2px solid var(--color-violet);
     outline-offset: 2px;
-    border-radius: 6px;
+    border-radius: 8px;
   }
 
   input,
@@ -126,8 +143,8 @@
   }
 
   ::selection {
-    background: var(--color-accent-solid);
-    color: var(--color-accent-ink);
+    background: var(--color-violet);
+    color: var(--color-snow);
   }
 
   .scroll-region {
@@ -151,7 +168,7 @@
   @media (pointer: fine) {
     .scroll-region {
       scrollbar-width: thin;
-      scrollbar-color: var(--color-line-strong) transparent;
+      scrollbar-color: var(--color-night-line) transparent;
     }
 
     .scroll-region::-webkit-scrollbar {
@@ -162,23 +179,44 @@
       border: 3px solid transparent;
       background-clip: content-box;
       border-radius: 999px;
-      background-color: var(--color-line-strong);
+      background-color: var(--color-night-line);
     }
   }
 }
 
 @layer components {
-  /* The tiny all-caps labels that name every value on screen. */
-  .label {
-    @apply font-mono text-[0.65rem] leading-none font-medium tracking-[0.12em] text-ink-muted uppercase;
+  /*
+    Paper flips the colour scheme with it, so native controls inside — the
+    date picker, a select's menu — draw light to match.
+  */
+  .paper {
+    @apply bg-paper text-ink;
+    color-scheme: light;
   }
 
-  .readout {
-    @apply font-mono leading-none font-normal tracking-[-0.02em] text-ink tabular-nums;
+  /* Headline type: heavy and tight, for screen titles and big words. */
+  .display {
+    @apply leading-[0.9] font-extrabold tracking-[-0.045em];
   }
 
-  .panel {
-    @apply rounded-panel border border-line;
+  /* The light italic voice that sits beside the heavy one. */
+  .display-light {
+    @apply font-light tracking-[-0.035em] italic;
+  }
+
+  /* Large numbers. Tabular, so a figure never shifts as it changes. */
+  .figure {
+    @apply leading-none font-extrabold tracking-[-0.035em] tabular-nums;
+  }
+
+  /* Small italic captions that name every value, form field and section. */
+  .caption {
+    @apply text-[0.8rem] leading-tight font-normal text-ink-muted italic;
+  }
+
+  /* Field labels are captions with a little room beneath them. */
+  .field-label {
+    @apply mb-2 block text-[0.82rem] leading-tight font-normal text-ink-muted italic;
   }
 
   /* Buttons share geometry; Tailwind v4 cannot @apply one custom class into
@@ -186,22 +224,39 @@
   .btn,
   .btn-primary,
   .btn-secondary,
-  .btn-danger {
-    @apply inline-flex h-13 items-center justify-center gap-2 rounded-full px-6 font-mono
-           text-[0.78rem] font-medium tracking-[0.08em] uppercase transition-colors duration-150
-           select-none disabled:pointer-events-none disabled:opacity-40;
+  .btn-danger,
+  .btn-lime,
+  .btn-light,
+  .btn-outline-light {
+    @apply inline-flex h-13 items-center justify-center gap-2 rounded-full px-6 text-[0.92rem]
+           font-semibold tracking-[-0.01em] whitespace-nowrap transition-[background-color,color,border-color,opacity,transform]
+           duration-150 select-none active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40;
   }
 
+  /* On paper. */
   .btn-primary {
-    @apply bg-accent text-bg;
+    @apply bg-ink text-snow;
   }
 
   .btn-secondary {
-    @apply border border-line-strong text-ink;
+    @apply border-[1.5px] border-ink text-ink;
   }
 
   .btn-danger {
-    @apply border border-danger/40 text-danger;
+    @apply border-[1.5px] border-coral text-coral-deep;
+  }
+
+  .btn-lime {
+    @apply bg-lime text-night;
+  }
+
+  /* On night. */
+  .btn-light {
+    @apply bg-snow text-night;
+  }
+
+  .btn-outline-light {
+    @apply border-[1.5px] border-snow/70 text-snow;
   }
 
   /*
@@ -209,9 +264,74 @@
     smaller makes the whole layout lurch the moment a field is tapped.
   */
   .field {
-    @apply h-13 w-full rounded-2xl border border-line bg-surface px-4 text-[16px] text-ink
-           transition-colors placeholder:text-ink-faint focus:border-line-strong focus:outline-none;
+    @apply h-13 w-full rounded-2xl border-[1.5px] border-transparent bg-mist px-4 text-[16px] text-ink
+           transition-colors placeholder:text-ink-faint focus:border-ink focus:bg-paper focus:outline-none;
   }
+
+  /* Small rounded tag for a state: "Now", "Official", "Estimate". */
+  .chip {
+    @apply inline-flex h-6 shrink-0 items-center rounded-full px-2.5 text-[0.68rem] leading-none font-bold
+           tracking-[0.02em];
+  }
+
+  /*
+    Clay: a sphere lit from the upper left, after the white rendered objects
+    the look is drawn from. Used to show classes one by one.
+  */
+  .clay {
+    border-radius: 9999px;
+    background: radial-gradient(
+      circle at 32% 26%,
+      #ffffff 0%,
+      #f4f4f6 22%,
+      #d2d2da 58%,
+      #8f8f9a 100%
+    );
+    box-shadow:
+      inset -2px -3px 6px rgb(0 0 0 / 0.18),
+      0 5px 12px rgb(0 0 0 / 0.55);
+  }
+
+  .clay-coral {
+    border-radius: 9999px;
+    background: radial-gradient(
+      circle at 32% 26%,
+      #ffd3c8 0%,
+      #ff8a70 30%,
+      #ff5a3c 62%,
+      #a92a12 100%
+    );
+    box-shadow:
+      inset -2px -3px 6px rgb(0 0 0 / 0.22),
+      0 5px 12px rgb(0 0 0 / 0.55);
+  }
+
+  /* A class that never happened: present as an outline, not an object. */
+  .clay-ghost {
+    border-radius: 9999px;
+    border: 1.5px dashed var(--color-snow-faint);
+  }
+
+  /* Kept as aliases so any older markup still reads in the new voice. */
+  .label {
+    @apply text-[0.8rem] leading-tight font-normal text-ink-muted italic;
+  }
+
+  .readout {
+    @apply leading-none font-extrabold tracking-[-0.035em] tabular-nums;
+  }
+}
+
+/* The circular stamps turn slowly, like a record. */
+@keyframes stamp-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.stamp-spin {
+  animation: stamp-spin 26s linear infinite;
+  transform-origin: 50% 50%;
 }
 
 /* Used by the desktop dialog. Defined once here rather than injected as a

@@ -1,25 +1,24 @@
 import { useMemo, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import {
+  ArrowUpRight,
   CalendarCheck,
   CalendarClock,
   CalendarRange,
+  Check,
+  CheckCheck,
   ChevronRight,
   Coffee,
-  GraduationCap
+  GraduationCap,
+  Sparkles,
+  TrendingUp
 } from 'lucide-react'
 import { Empty } from '../components/Empty'
-import { Gauge, Meter } from '../components/Gauge'
-import { DataRow, Panel, Readout, SectionHead } from '../components/Panel'
-import { ScreenHead } from '../components/Shell'
+import { Hero } from '../components/Hero'
+import { DataRow, Paper, SectionHead, StatRow, TabButton } from '../components/Panel'
+import { Stamp, type StampTone } from '../components/Stamp'
 import { StatusControl } from '../components/StatusControl'
-import {
-  attendanceStats,
-  safetyZone,
-  standings,
-  type AttendanceStats
-} from '../lib/attendanceMath'
-import { cn } from '../lib/cn'
+import { attendanceStats, standings, type AttendanceStats } from '../lib/attendanceMath'
 import { formatDayMonth, formatWeekday, keyToDate, shiftKey } from '../lib/date'
 import { sessionsForDate } from '../lib/schedule'
 import { useStore } from '../lib/store'
@@ -90,202 +89,235 @@ export function Today() {
         subjectId: slot.subject.id,
         recordDate: date,
         sessionIndex: slot.sessionIndex,
-        status: 'present' as const,
-      })),
+        status: 'present' as const
+      }))
     )
+
+  const day = keyToDate(date)
+  const weekday = formatWeekday(day)
+  const dayMonth = formatDayMonth(day)
+  const stamp = dayStamp(status, below.length, Boolean(lowest))
+  const promptForDates = status.kind === 'unset' && active.length > 0
 
   return (
     <>
-      <ScreenHead label={formatWeekday(keyToDate(date))} title={formatDayMonth(keyToDate(date))} />
-
-      {/*
-        Phone: one column, summary then list. From `lg` the day's list becomes
-        the working surface on the left and the summary settles into a rail on
-        the right, which is what a wide screen is actually for.
-      */}
-      <div className="lg:flex lg:flex-row-reverse lg:items-start lg:gap-8">
-        <div className="lg:sticky lg:top-0 lg:w-[20rem] lg:shrink-0 lg:space-y-3">
+      <div className="px-2 md:px-0">
+        <Hero
+          title={`${weekday} ${dayMonth}`}
+          lines={[{ text: weekday }, { text: dayMonth, light: true }]}
+          eyebrow={eyebrowFor(status, sessions.length)}
+          aside={<Stamp text={stamp.text} icon={stamp.icon} tone={stamp.tone} size={92} />}
+          max={4}
+        >
           {/*
-            The subject closest to (or furthest below) its own target. That one
-            subject, not an average, decides whether someone is safe.
+            The subject closest to (or furthest below) its own target leads.
+            That one subject, not an average, decides whether someone is safe.
           */}
-          <Panel className="px-5 py-4">
-            {lowest ? (
-              <Link to={`/subjects/${lowest.item.id}`} className="block active:opacity-60">
-                <LowestSubject
-                  label={`Lowest · ${lowest.item.code || lowest.item.name}`}
-                  stats={lowest.stats}
-                  target={lowest.target}
-                />
-              </Link>
-            ) : (
-              <LowestSubject label="Lowest subject" stats={null} target={75} />
-            )}
-          </Panel>
-
-          <div className="mt-3 grid grid-cols-2 gap-3 lg:mt-0">
-            <Panel className="px-5 py-4">
-              <Readout
-                label="Least spare"
-                value={leastSpare ? String(leastSpare.stats.bunkable) : '––'}
-                suffix={leastSpare?.stats.bunkable === 1 ? 'class' : 'classes'}
-                tone={leastSpare && leastSpare.stats.bunkable ? 'accent' : 'muted'}
-              />
-              <p className="mt-1.5 truncate font-mono text-[0.6rem] tracking-[0.08em] text-ink-faint uppercase">
-                {leastSpare
+          <StatRow
+            surface="night"
+            className="mt-7"
+            items={[
+              lowest
+                ? {
+                    label: `Lowest · ${lowest.item.code || lowest.item.name}`,
+                    value: lowest.stats.percentage === null ? '––' : String(lowest.stats.percentage),
+                    suffix: '%',
+                    note: `${lowest.stats.present}/${lowest.stats.total} · target ${lowest.target}%`,
+                    tone: lowest.stats.bunkable === null ? 'bad' : 'default'
+                  }
+                : { label: 'Lowest subject', value: '––', note: 'No classes yet', tone: 'muted' },
+              {
+                label: 'Least spare',
+                value: leastSpare ? String(leastSpare.stats.bunkable) : '––',
+                suffix: leastSpare?.stats.bunkable === 1 ? 'class' : 'classes',
+                note: leastSpare
                   ? leastSpare.item.code || leastSpare.item.name
                   : lowest
                     ? 'None on target'
-                    : 'No classes yet'}
-              </p>
-            </Panel>
-            <Panel className="px-5 py-4">
-              <Readout
-                label="Below target"
-                value={String(below.length)}
-                suffix={below.length === 1 ? 'subject' : 'subjects'}
-                tone={below.length > 0 ? 'danger' : 'muted'}
-              />
-            </Panel>
-          </div>
-        </div>
+                    : 'No classes yet',
+                tone: leastSpare && leastSpare.stats.bunkable ? 'good' : 'muted'
+              },
+              {
+                label: 'Below target',
+                value: String(below.length),
+                suffix: below.length === 1 ? 'subject' : 'subjects',
+                tone: below.length > 0 ? 'bad' : 'muted'
+              }
+            ]}
+          />
+        </Hero>
+      </div>
 
-        <div className="min-w-0 lg:flex-1">
-          {/* Without dates, every week on the timetable counts as a class week,
-              which is exactly how a finished semester kept filling this list. */}
-          {status.kind === 'unset' && active.length > 0 ? (
-            <Link
-              to={ADD_TERM_PATH}
-              className="mt-7 flex items-center gap-3 rounded-panel border border-dashed border-line px-4 py-3.5 active:opacity-60 lg:mt-0"
-            >
-              <CalendarRange size={16} strokeWidth={1.9} className="shrink-0 text-accent" />
-              <span className="min-w-0 flex-1">
-                <span className="block text-[0.82rem]">Add your semester dates</span>
-                <span className="mt-1 block text-[0.72rem] leading-snug text-ink-faint">
-                  So breaks and the end of term stop showing classes
-                </span>
+      <Paper
+        tab={
+          unmarked.length > 0 ? (
+            <TabButton label="Mark the rest present" onClick={markRest} wide>
+              <CheckCheck size={16} strokeWidth={2.4} />
+              All present
+            </TabButton>
+          ) : undefined
+        }
+      >
+        {/* Without dates, every week on the timetable counts as a class week,
+            which is exactly how a finished semester kept filling this list. */}
+        {promptForDates ? (
+          <Link
+            to={ADD_TERM_PATH}
+            className="mb-6 flex items-center gap-3.5 rounded-card bg-violet-wash p-4 pr-3 active:opacity-70"
+          >
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-violet text-night">
+              <CalendarRange size={18} strokeWidth={2} />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[0.95rem] font-bold tracking-[-0.01em]">Add your semester dates</span>
+              <span className="mt-0.5 block text-[0.8rem] leading-snug text-ink-muted italic">
+                So breaks and the end of term stop showing classes
               </span>
-              <ChevronRight size={15} className="shrink-0 text-ink-faint" />
-            </Link>
-          ) : null}
+            </span>
+            <ChevronRight size={18} className="shrink-0 text-violet-deep" />
+          </Link>
+        ) : null}
 
-          <div className={cn('mt-7', status.kind === 'unset' && active.length > 0 ? null : 'lg:mt-0')}>
-            <SectionHead
-              label={`Today · ${sessions.length} ${sessions.length === 1 ? 'class' : 'classes'}`}
+        <SectionHead
+          className={unmarked.length > 0 ? 'pr-36' : undefined}
+          label={`Today · ${sessions.length} ${sessions.length === 1 ? 'class' : 'classes'}`}
+          action={
+            unmarked.length === 0 && sessions.length > 0 ? (
+              <span className="chip bg-lime-wash text-lime-deep">
+                <Check size={12} strokeWidth={3} className="mr-1" />
+                Complete
+              </span>
+            ) : null
+          }
+        />
+
+        {sessions.length === 0 && !teaching ? (
+          <div className="mt-4">
+            <NoClasses status={status} />
+          </div>
+        ) : sessions.length === 0 ? (
+          <div className="mt-4">
+            <Empty
+              icon={<CalendarCheck size={18} strokeWidth={2} />}
+              title={active.length === 0 ? 'No subjects yet' : 'Nothing scheduled'}
+              text={
+                active.length === 0
+                  ? 'Add your subjects and the days they meet to start tracking.'
+                  : 'A clear day. Anything unexpected can be added from the calendar.'
+              }
               action={
-                unmarked.length > 0 ? (
-                  <button
-                    type="button"
-                    onClick={markRest}
-                    className="font-mono text-[0.65rem] tracking-[0.1em] text-accent uppercase active:opacity-60"
-                  >
-                    +All present
-                  </button>
-                ) : sessions.length > 0 ? (
-                  <span className="label text-accent">Complete</span>
+                active.length === 0 ? (
+                  <Link to="/subjects" className="btn-primary">
+                    Add a subject
+                  </Link>
                 ) : null
               }
             />
-
-            {sessions.length === 0 && !teaching ? (
-              <div className="mt-4">
-                <NoClasses status={status} />
-              </div>
-            ) : sessions.length === 0 ? (
-              <div className="mt-4">
-                <Empty
-                  icon={<CalendarCheck size={18} strokeWidth={1.8} />}
-                  title={active.length === 0 ? 'No subjects yet' : 'Nothing scheduled'}
-                  text={
-                    active.length === 0
-                      ? 'Add your subjects and the days they meet to start tracking.'
-                      : 'A clear day. Anything unexpected can be added from the calendar.'
-                  }
-                  action={
-                    active.length === 0 ? (
-                      <Link to="/subjects" className="btn-primary">
-                        Add a subject
-                      </Link>
-                    ) : null
-                  }
-                />
-              </div>
-            ) : (
-              <div>
-                {sessions.map((slot) => {
-                  const record = marked.get(`${slot.subject.id}|${slot.sessionIndex}`)
-                  return (
-                    <DataRow key={`${slot.subject.id}-${slot.sessionIndex}`}>
-                      <span
-                        aria-hidden
-                        className="h-7 w-[2px] shrink-0 rounded-full"
-                        style={{ backgroundColor: slot.subject.color }}
-                      />
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate font-mono text-[0.82rem] tracking-[0.02em] text-ink uppercase">
-                          {slot.subject.code || slot.subject.name}
-                        </p>
-                        <p className="mt-1 truncate font-mono text-[0.6rem] tracking-[0.08em] text-ink-faint uppercase">
-                          {SUBJECT_TYPE_LABELS[slot.subject.subjectType]}
-                          {slot.sessionIndex > 1 ? ` · S${slot.sessionIndex}` : ''}
-                          <MarginNote stats={statsFor.get(slot.subject.id)} />
-                        </p>
-                      </div>
-                      <StatusControl
-                        compact
-                        layoutId={`${slot.subject.id}-${slot.sessionIndex}`}
-                        value={record?.status}
-                        label={`${slot.subject.name} attendance`}
-                        onChange={(status) =>
-                          void setRecords([
-                            {
-                              subjectId: slot.subject.id,
-                              recordDate: date,
-                              sessionIndex: slot.sessionIndex,
-                              status,
-                            },
-                          ])
-                        }
-                      />
-                    </DataRow>
-                  )
-                })}
-              </div>
-            )}
           </div>
+        ) : (
+          <div>
+            {sessions.map((slot) => {
+              const record = marked.get(`${slot.subject.id}|${slot.sessionIndex}`)
+              return (
+                <DataRow key={`${slot.subject.id}-${slot.sessionIndex}`} className="py-4">
+                  <span
+                    aria-hidden
+                    className="h-10 w-1.5 shrink-0 rounded-full"
+                    style={{ backgroundColor: slot.subject.color }}
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[1.05rem] font-extrabold tracking-[-0.025em]">
+                      {slot.subject.code || slot.subject.name}
+                    </p>
+                    <p className="mt-1 truncate text-[0.8rem] text-ink-muted italic">
+                      {SUBJECT_TYPE_LABELS[slot.subject.subjectType]}
+                      {slot.sessionIndex > 1 ? ` · S${slot.sessionIndex}` : ''}
+                      <MarginNote stats={statsFor.get(slot.subject.id)} />
+                    </p>
+                  </div>
+                  <StatusControl
+                    compact
+                    layoutId={`${slot.subject.id}-${slot.sessionIndex}`}
+                    value={record?.status}
+                    label={`${slot.subject.name} attendance`}
+                    onChange={(next) =>
+                      void setRecords([
+                        {
+                          subjectId: slot.subject.id,
+                          recordDate: date,
+                          sessionIndex: slot.sessionIndex,
+                          status: next
+                        }
+                      ])
+                    }
+                  />
+                </DataRow>
+              )
+            })}
+          </div>
+        )}
 
-          {below.length > 0 ? (
-            <div className="mt-7">
-              <SectionHead label="Needs attention" />
-              {below.map(({ item: subject, stats }) => (
-                <Link key={subject.id} to={`/subjects/${subject.id}`} className="block">
-                  <DataRow className="hover-row md:px-2">
-                    <span
-                      aria-hidden
-                      className="h-7 w-[2px] shrink-0 rounded-full"
-                      style={{ backgroundColor: subject.color }}
-                    />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate font-mono text-[0.82rem] text-ink uppercase">
-                        {subject.code || subject.name}
-                      </p>
-                      <p className="mt-1 font-mono text-[0.6rem] tracking-[0.08em] text-danger uppercase">
-                        {stats.comeback === null
-                          ? `${subject.targetPercentage}% unreachable`
-                          : `Attend next ${stats.comeback}`}
-                      </p>
-                    </div>
-                    <span className="readout text-[1.05rem] text-danger">{stats.percentage}%</span>
-                    <ChevronRight size={15} className="shrink-0 text-ink-faint" />
-                  </DataRow>
-                </Link>
-              ))}
-            </div>
-          ) : null}
-        </div>
-      </div>
+        {below.length > 0 ? (
+          <div className="mt-9">
+            <SectionHead label="Needs attention" />
+            {below.map(({ item: subject, stats }) => (
+              <Link key={subject.id} to={`/subjects/${subject.id}`} className="block">
+                <DataRow className="hover-row rounded-2xl md:px-2">
+                  <span
+                    aria-hidden
+                    className="h-10 w-1.5 shrink-0 rounded-full"
+                    style={{ backgroundColor: subject.color }}
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[1.02rem] font-extrabold tracking-[-0.025em]">
+                      {subject.code || subject.name}
+                    </p>
+                    <p className="mt-1 text-[0.8rem] font-semibold text-coral-deep">
+                      {stats.comeback === null
+                        ? `${subject.targetPercentage}% unreachable`
+                        : `Attend next ${stats.comeback}`}
+                    </p>
+                  </div>
+                  <span className="figure text-[1.5rem] text-coral-deep">
+                    {stats.percentage}
+                    <span className="text-[0.5em] font-normal italic">%</span>
+                  </span>
+                  <ArrowUpRight size={18} className="shrink-0 text-ink-faint" />
+                </DataRow>
+              </Link>
+            ))}
+          </div>
+        ) : null}
+      </Paper>
     </>
   )
+}
+
+/**
+ * The line above the date. On a day off it only says so; the card below says
+ * why, and repeating the reason here just said it twice.
+ */
+function eyebrowFor(status: DayStatus, count: number): string {
+  if (!hasClasses(status) && count === 0) return 'No classes today'
+  return count === 0 ? 'Nothing scheduled' : `${count} ${count === 1 ? 'class' : 'classes'} today`
+}
+
+/** The stamp that sums up the day: on target, catching up, or a day off. */
+function dayStamp(
+  status: DayStatus,
+  belowCount: number,
+  hasData: boolean
+): { text: string; tone: StampTone; icon: ReactNode } {
+  const size = 20
+  if (status.kind === 'break') return { text: 'Break', tone: 'violet', icon: <Coffee size={size} strokeWidth={2} /> }
+  if (!hasClasses(status)) {
+    return { text: 'Off term', tone: 'violet', icon: <GraduationCap size={size} strokeWidth={2} /> }
+  }
+  if (!hasData) return { text: 'Presently', tone: 'violet', icon: <Sparkles size={size} strokeWidth={2} /> }
+  if (belowCount > 0) {
+    return { text: 'Catch up', tone: 'coral', icon: <TrendingUp size={size} strokeWidth={2.2} /> }
+  }
+  return { text: 'On target', tone: 'lime', icon: <Check size={size} strokeWidth={2.6} /> }
 }
 
 /** e.g. "Thursday 31 December", in the device's own date style. */
@@ -296,7 +328,7 @@ const longDay = (key: string) => `${formatWeekday(keyToDate(key))} ${formatDayMo
  * they come back, instead of an empty list that looks like a fault.
  */
 function NoClasses({ status }: { status: DayStatus }) {
-  let icon: ReactNode = <CalendarCheck size={18} strokeWidth={1.8} />
+  let icon: ReactNode = <CalendarCheck size={18} strokeWidth={2} />
   let title = 'No classes today'
   let text = ''
   let action: ReactNode = null
@@ -304,7 +336,7 @@ function NoClasses({ status }: { status: DayStatus }) {
   switch (status.kind) {
     case 'break': {
       const resume = shiftKey(status.pause.end, 1)
-      icon = <Coffee size={18} strokeWidth={1.8} />
+      icon = <Coffee size={18} strokeWidth={2} />
       title = status.pause.label
       text =
         resume <= status.term.end
@@ -314,7 +346,7 @@ function NoClasses({ status }: { status: DayStatus }) {
       break
     }
     case 'after':
-      icon = <GraduationCap size={18} strokeWidth={1.8} />
+      icon = <GraduationCap size={18} strokeWidth={2} />
       title = 'Semester over'
       text = `${termName(status.previous)} ended on ${longDay(status.previous.end)}. Add the next semester's dates when you have them.`
       action = (
@@ -324,51 +356,18 @@ function NoClasses({ status }: { status: DayStatus }) {
       )
       break
     case 'between':
-      icon = <GraduationCap size={18} strokeWidth={1.8} />
+      icon = <GraduationCap size={18} strokeWidth={2} />
       title = 'Between semesters'
       text = `${termName(status.previous)} ended on ${longDay(status.previous.end)}. ${termName(status.next)} begins ${longDay(status.next.start)}.`
       break
     case 'before':
-      icon = <CalendarClock size={18} strokeWidth={1.8} />
+      icon = <CalendarClock size={18} strokeWidth={2} />
       title = 'Semester not started'
       text = `${termName(status.next)} begins ${longDay(status.next.start)}.`
       break
   }
 
   return <Empty icon={icon} title={title} text={text} action={action} />
-}
-
-/** The gauge readout for the subject that decides whether someone is safe. */
-function LowestSubject({
-  label,
-  stats,
-  target
-}: {
-  label: string
-  stats: AttendanceStats | null
-  target: number
-}) {
-  const percentage = stats?.percentage ?? null
-  const zone = safetyZone(percentage, target)
-
-  return (
-    <div className="flex items-center gap-4">
-      <Gauge percentage={percentage} zone={zone} />
-      <div className="min-w-0 flex-1">
-        <p className="label truncate">{label}</p>
-        <p className="readout mt-2 text-[1.75rem]">
-          {percentage ?? '––'}
-          <span className="text-[0.5em] text-ink-faint">%</span>
-        </p>
-        <div className="mt-3">
-          <Meter percentage={percentage} target={target} zone={zone} />
-        </div>
-        <p className="mt-2.5 truncate font-mono text-[0.62rem] tracking-[0.08em] text-ink-faint uppercase">
-          {stats ? `${stats.present}/${stats.total} · target ${target}%` : 'No classes yet'}
-        </p>
-      </div>
-    </div>
-  )
 }
 
 /**
@@ -380,14 +379,14 @@ function MarginNote({ stats }: { stats: AttendanceStats | undefined }) {
 
   if (stats.bunkable !== null) {
     return (
-      <span className={stats.bunkable > 0 ? 'text-accent' : undefined}>
+      <span className={stats.bunkable > 0 ? 'font-semibold text-lime-deep not-italic' : undefined}>
         {` · ${stats.bunkable} spare`}
       </span>
     )
   }
 
   return (
-    <span className="text-danger">
+    <span className="font-semibold text-coral-deep not-italic">
       {stats.comeback === null ? ' · unreachable' : ` · attend next ${stats.comeback}`}
     </span>
   )
