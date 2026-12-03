@@ -279,6 +279,46 @@ describe('settings, semesters', () => {
   })
 })
 
+describe('settings, marks on days off', () => {
+  it('clears holidays left on breaks and after the semester, and nothing else', async () => {
+    const day = (offset: number) => shiftKey(todayKey(), offset)
+    const at = (recordDate: string, status: AttendanceRecord['status']) => ({
+      ...record(recordDate, status),
+      id: `r-${recordDate}-${status}`
+    })
+
+    seed(
+      [
+        term({
+          start: day(-120),
+          end: day(-10),
+          breaks: [{ label: 'Mid-semester break', start: day(-50), end: day(-46) }]
+        })
+      ],
+      [
+        at(day(-48), 'holiday'), // in the break
+        at(day(-5), 'cancelled'), // after the semester ended
+        at(day(-47), 'present'), // in the break, but it counts
+        at(day(-80), 'holiday'), // a real holiday on a teaching day
+        at(day(-150), 'holiday') // before the first semester
+      ]
+    )
+    mount('/settings')
+
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: /clear 2 marks on days off/i }))
+    const dialog = await screen.findByRole('dialog')
+    await user.click(within(dialog).getByRole('button', { name: 'Clear marks' }))
+
+    await waitFor(() =>
+      expect(stored().records.map((item: AttendanceRecord) => item.id).sort()).toEqual(
+        [`r-${day(-47)}-present`, `r-${day(-80)}-holiday`, `r-${day(-150)}-holiday`].sort()
+      )
+    )
+    expect(screen.queryByRole('button', { name: /on days off/i })).toBeNull()
+  })
+})
+
 describe('calendar, with semester dates', () => {
   it('explains a day off and can still show its timetable', async () => {
     const today = todayKey()

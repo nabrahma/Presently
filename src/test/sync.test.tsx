@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App'
 import { StoreProvider } from '../lib/store'
 import { readOutbox } from '../lib/storage'
+import { shiftKey, todayKey } from '../lib/date'
 
 /*
   These cover the sync path against a stand-in Supabase, because the failures
@@ -49,7 +50,9 @@ const h = vi.hoisted(() => {
       earlyUntil: 0,
       /** Seconds until the access token expires, as reported by getSession. */
       expiresIn: 3600,
-      refreshes: 0
+      refreshes: 0,
+      /** Bulk deletes received, one per `.in()` request. */
+      bulkDeletes: 0
     },
     auth: { callback: null as ((event: string, session: unknown) => void) | null }
   }
@@ -163,7 +166,19 @@ vi.mock('../lib/supabaseClient', async () => {
       },
 
       update: () => ({ eq: () => Promise.resolve(guard(() => null)) }),
-      delete: () => ({ eq: () => Promise.resolve(guard(() => null)) })
+      delete: () => ({
+        eq: () => Promise.resolve(guard(() => null)),
+        in: (_column: string, ids: string[]) =>
+          Promise.resolve(
+            guard(() => {
+              h.server.bulkDeletes += 1
+              if (name === 'attendance_records') {
+                h.server.records = h.server.records.filter((item) => !ids.includes(item.id))
+              }
+              return null
+            })
+          )
+      })
     }
 
     builder.insert = builder.upsert
@@ -254,9 +269,9 @@ function seedAccount() {
   }))
 }
 
-function mount() {
+function mount(route = '/') {
   return render(
-    <MemoryRouter initialEntries={['/']}>
+    <MemoryRouter initialEntries={[route]}>
       <StoreProvider>
         <App />
       </StoreProvider>
@@ -286,6 +301,7 @@ beforeEach(() => {
   server.earlyUntil = 0
   server.expiresIn = 3600
   server.refreshes = 0
+  server.bulkDeletes = 0
   seedAccount()
 })
 
@@ -525,5 +541,71 @@ describe('session events', () => {
     })
 
     expect(screen.getByText('Least spare')).toBeTruthy()
+  })
+})
+
+describe('clearing marks on days off', () => {
+  it('removes them from the server in one request and leaves nothing queued', async () => {
+    const day = (offset: number) => shiftKey(todayKey(), offset)
+    const serverRecord = (id: string, recordDate: string, status: string) => ({
+      id,
+      user_id: USER.id,
+      subject_id: 'sub-1',
+      record_date: recordDate,
+      session_index: 1,
+      status,
+      created_at: '2026-01-01T00:00:00.000Z',
+      updated_at: '2026-01-01T00:00:00.000Z'
+    })
+
+    server.profile = {
+      ...server.profile,
+      terms: [{ id: 'term', label: 'Old semester', start: day(-60), end: day(-10), breaks: [] }]
+    }
+    server.records = [
+      serverRecord('srv-1', day(-5), 'holiday'),
+      serverRecord('srv-2', day(-4), 'cancelled'),
+      serverRecord('srv-3', day(-20), 'present')
+    ]
+
+    const user = userEvent.setup()
+    mount('/settings')
+
+    await user.click(await screen.findByRole('button', { name: /clear 2 marks on days off/i }))
+    await user.click(await screen.findByRole('button', { name: 'Clear marks' }))
+
+    await waitFor(() => expect(server.records.map((item) => item.id)).toEqual(['srv-3']))
+    expect(server.bulkDeletes).toBe(1)
+    expect(readOutbox(USER.id).deletedRecords).toHaveLength(0)
+  })
+
+  it('stays queued when the server cannot be reached', async () => {
+    const day = (offset: number) => shiftKey(todayKey(), offset)
+    server.profile = {
+      ...server.profile,
+      terms: [{ id: 'term', label: 'Old semester', start: day(-60), end: day(-10), breaks: [] }]
+    }
+    server.records = [
+      {
+        id: 'srv-1',
+        user_id: USER.id,
+        subject_id: 'sub-1',
+        record_date: day(-5),
+        session_index: 1,
+        status: 'holiday',
+        created_at: '2026-01-01T00:00:00.000Z',
+        updated_at: '2026-01-01T00:00:00.000Z'
+      }
+    ]
+
+    const user = userEvent.setup()
+    mount('/settings')
+    await user.click(await screen.findByRole('button', { name: /clear 1 mark on days off/i }))
+
+    server.writesFail = true
+    await user.click(await screen.findByRole('button', { name: 'Clear marks' }))
+
+    await waitFor(() => expect(readOutbox(USER.id).deletedRecords).toEqual(['srv-1']))
+    expect(server.records).toHaveLength(1)
   })
 })

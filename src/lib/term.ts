@@ -3,6 +3,7 @@ import {
   MAX_TERMS,
   MAX_TERM_DAYS,
   MAX_TERM_LABEL_LENGTH,
+  type AttendanceRecord,
   type Term,
   type TermBreak
 } from '../types'
@@ -57,6 +58,30 @@ export function dayStatus(terms: Term[], key: string): DayStatus {
 /** True when the timetable applies: inside a term and outside its breaks. */
 export function hasClasses(status: DayStatus): boolean {
   return status.kind === 'unset' || status.kind === 'class'
+}
+
+/**
+ * Holiday and cancelled marks on days the semesters say had no classes: in a
+ * break, between two semesters, or after the last one ended.
+ *
+ * Before semesters existed, the check-in offered classes on those days, and
+ * marking them H or C was the only way to keep them from counting. They never
+ * counted, so removing them changes no figure; they only clutter a subject's
+ * history long after it is archived.
+ *
+ * Present and absent marks are never included. One on a day off may be a
+ * makeup class, and it counts. Days before the first semester are left alone
+ * too: nothing says whether an earlier, unrecorded semester had classes then.
+ */
+export function marksOnDaysOff(records: AttendanceRecord[], terms: Term[]): AttendanceRecord[] {
+  if (terms.length === 0) return []
+  const sorted = sortTerms(terms)
+
+  return records.filter((record) => {
+    if (record.status !== 'holiday' && record.status !== 'cancelled') return false
+    const kind = dayStatus(sorted, record.recordDate).kind
+    return kind === 'break' || kind === 'between' || kind === 'after'
+  })
 }
 
 export type TermPhase = 'upcoming' | 'current' | 'ended'

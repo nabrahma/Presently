@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { dayStatus, hasClasses, hasTermErrors, sanitizeTerms, termPhase, validateTerm } from './term'
-import type { Term } from '../types'
+import {
+  dayStatus,
+  hasClasses,
+  hasTermErrors,
+  marksOnDaysOff,
+  sanitizeTerms,
+  termPhase,
+  validateTerm
+} from './term'
+import type { AttendanceRecord, Term } from '../types'
 
 const term = (overrides: Partial<Term> = {}): Term => ({
   id: 't1',
@@ -162,5 +170,50 @@ describe('sanitizeTerms', () => {
   it('keeps the estimated flag only when it is really set', () => {
     const [kept] = sanitizeTerms([{ ...term(), estimated: true }])
     expect(kept.estimated).toBe(true)
+  })
+})
+
+describe('marksOnDaysOff', () => {
+  const mark = (recordDate: string, status: AttendanceRecord['status']): AttendanceRecord => ({
+    id: `${recordDate}-${status}`,
+    subjectId: 's1',
+    recordDate,
+    sessionIndex: 1,
+    status,
+    createdAt: '',
+    updatedAt: ''
+  })
+
+  it('finds holidays and cancellations in a break, between semesters and after the last', () => {
+    const found = marksOnDaysOff(
+      [
+        mark('2026-11-06', 'holiday'), // mid-semester break
+        mark('2026-11-25', 'cancelled'), // after the last class, before the next term
+        mark('2027-05-01', 'holiday') // after the last semester
+      ],
+      [term(), next]
+    )
+    expect(found.map((item) => item.recordDate)).toEqual(['2026-11-06', '2026-11-25', '2027-05-01'])
+  })
+
+  it('keeps holidays on days that had classes', () => {
+    // A real holiday on a teaching day is a record of something that happened.
+    expect(marksOnDaysOff([mark('2026-10-02', 'holiday')], [term()])).toEqual([])
+  })
+
+  it('never touches a mark that counts', () => {
+    // A present or absent on a day off may be a makeup class.
+    expect(
+      marksOnDaysOff([mark('2026-11-06', 'present'), mark('2026-11-25', 'absent')], [term()])
+    ).toEqual([])
+  })
+
+  it('leaves days before the first semester alone', () => {
+    // An earlier semester may have had classes then; nothing says it did not.
+    expect(marksOnDaysOff([mark('2026-06-01', 'holiday')], [term()])).toEqual([])
+  })
+
+  it('finds nothing without semester dates', () => {
+    expect(marksOnDaysOff([mark('2026-11-06', 'holiday')], [])).toEqual([])
   })
 })

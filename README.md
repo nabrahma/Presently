@@ -77,7 +77,7 @@ The calendar shows your whole term at a glance: a dot under every day, coloured 
 
 **Your targets, your timetable.** Set a target for each subject, with a separate timetable for lectures, labs and tutorials. Archive a subject when the term ends.
 
-**It knows when term is on.** Give each semester its first and last day of classes, plus any breaks such as exam weeks or a mid-semester break. Classes only appear on days they can actually happen, so the vacation after a semester no longer fills with classes nobody is taking. Today tells you when term starts again. ABV-IIITM Gwalior's published calendars are built in and take one tap. Semesters the institute has not published yet are estimated from the year before and marked as estimates. When you add the next semester, the last one's subjects can be archived in the same step.
+**It knows when term is on.** Give each semester its first and last day of classes, plus any breaks such as exam weeks or a mid-semester break. Classes only appear on days they can actually happen, so the vacation after a semester no longer fills with classes nobody is taking. Today tells you when term starts again. ABV-IIITM Gwalior's published calendars are built in and take one tap. Semesters the institute has not published yet are estimated from the year before and marked as estimates. When you add the next semester, the last one's subjects can be archived in the same step. Holiday and cancelled marks left on breaks or in the vacation, from before the dates were set, clear in one tap.
 
 **Your data leaves with you.** Export everything to CSV whenever you like.
 

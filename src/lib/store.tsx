@@ -77,6 +77,8 @@ interface Store extends AppData {
   deleteSubject: (id: string) => Promise<void>
   setRecords: (entries: RecordInput[]) => Promise<void>
   removeRecord: (id: string) => Promise<void>
+  /** Removes many records at once, in as few requests as possible. */
+  removeRecords: (ids: string[]) => Promise<void>
   clearAllData: () => Promise<void>
   signOut: () => Promise<void>
   startDemo: () => void
@@ -99,6 +101,9 @@ const recordKey = (subjectId: string, recordDate: string, sessionIndex: number) 
  * token ages, so a single later attempt is all it takes.
  */
 const EARLY_TOKEN_RETRY_MS = 15_000
+
+/** Record ids per bulk delete; each is 36 characters of a request URL. */
+const RECORD_DELETE_BATCH = 50
 
 /* -------------------------------------------------------------------------- */
 /* Row mapping                                                                 */
@@ -914,6 +919,43 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [attempt, markDirty]
   )
 
+  const removeRecords = useCallback<Store['removeRecords']>(
+    async (ids) => {
+      if (ids.length === 0) return
+      const doomed = new Set(ids)
+
+      commitData((previous) => ({
+        ...previous,
+        records: previous.records.filter((record) => !doomed.has(record.id))
+      }))
+
+      // Queued as ordinary deletions, so a failure is replayed by the flush
+      // exactly as a single removal would be.
+      markDirty((previous) => ({
+        ...previous,
+        records: previous.records.filter((id) => !doomed.has(id)),
+        deletedRecords: ids.reduce((list, id) => withId(list, id), previous.deletedRecords)
+      }))
+
+      // Batched so the id list stays well inside a URL's length.
+      for (let start = 0; start < ids.length; start += RECORD_DELETE_BATCH) {
+        const batch = ids.slice(start, start + RECORD_DELETE_BATCH)
+        const ok = await attempt(
+          (client) => client.from('attendance_records').delete().in('id', batch),
+          'Clearing the marks'
+        )
+        if (!ok) return
+
+        const sent = new Set(batch)
+        markDirty((previous) => ({
+          ...previous,
+          deletedRecords: previous.deletedRecords.filter((id) => !sent.has(id))
+        }))
+      }
+    },
+    [attempt, commitData, markDirty]
+  )
+
   const clearAllData = useCallback<Store['clearAllData']>(async () => {
     const uid = userIdRef.current
     const client = supabase
@@ -1012,6 +1054,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       deleteSubject,
       setRecords,
       removeRecord,
+      removeRecords,
       clearAllData,
       signOut,
       startDemo,
@@ -1030,6 +1073,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       outbox,
       refresh,
       removeRecord,
+      removeRecords,
       saveProfile,
       saveTerms,
       setRecords,

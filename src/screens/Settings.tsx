@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
-import { Check, ChevronRight, Download, LogOut, Smartphone, Trash2 } from 'lucide-react'
+import { Check, ChevronRight, Download, Eraser, LogOut, Smartphone, Trash2 } from 'lucide-react'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { DataRow, Panel, SectionHead } from '../components/Panel'
 import { ScreenHead } from '../components/Shell'
@@ -13,7 +13,7 @@ import { cn } from '../lib/cn'
 import { formatRange, todayKey } from '../lib/date'
 import { createId } from '../lib/storage'
 import { useStore } from '../lib/store'
-import { termName, termPhase, type TermDraft } from '../lib/term'
+import { marksOnDaysOff, termName, termPhase, type TermDraft } from '../lib/term'
 import { useInstallPrompt } from '../lib/useInstallPrompt'
 import { useTodayKey } from '../lib/useTodayKey'
 import {
@@ -39,6 +39,7 @@ export function Settings() {
     saveProfile,
     saveTerms,
     updateSubject,
+    removeRecords,
     clearAllData,
     signOut
   } = useStore()
@@ -105,6 +106,21 @@ export function Settings() {
     } else {
       toast.success(editingTerm ? 'Semester updated' : `${termName(term)} added`)
     }
+  }
+
+  /* --- marks on days off ------------------------------------------------- */
+
+  // Left over from before the semester dates were known, when the check-in
+  // offered classes on breaks and in the vacation and H or C kept them from
+  // counting.
+  const strayMarks = useMemo(() => marksOnDaysOff(records, terms), [records, terms])
+  const [confirmTidy, setConfirmTidy] = useState(false)
+
+  const tidyMarks = async () => {
+    const count = strayMarks.length
+    await removeRecords(strayMarks.map((record) => record.id))
+    setConfirmTidy(false)
+    toast.success(`Cleared ${count} ${count === 1 ? 'mark' : 'marks'}`)
   }
 
   const removeTerm = async () => {
@@ -291,6 +307,15 @@ export function Settings() {
             )
           })
         )}
+
+        {strayMarks.length > 0 ? (
+          <ActionRow
+            icon={<Eraser size={16} strokeWidth={1.9} />}
+            title={`Clear ${strayMarks.length} ${strayMarks.length === 1 ? 'mark' : 'marks'} on days off`}
+            detail="Holidays and cancellations marked in a break or after a semester ended"
+            onClick={() => setConfirmTidy(true)}
+          />
+        ) : null}
       </div>
       </div>
 
@@ -384,6 +409,15 @@ export function Settings() {
           </div>
         ) : null}
       </Sheet>
+
+      <ConfirmDialog
+        open={confirmTidy}
+        title={`Clear ${strayMarks.length} ${strayMarks.length === 1 ? 'mark' : 'marks'}?`}
+        description="These holiday and cancelled marks fall on days your semesters say had no classes. They never counted, so no percentage changes. Present and absent marks are kept, along with holidays on days that did have classes."
+        confirmLabel="Clear marks"
+        onCancel={() => setConfirmTidy(false)}
+        onConfirm={tidyMarks}
+      />
 
       <ConfirmDialog
         open={confirmSignOut}

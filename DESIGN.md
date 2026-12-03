@@ -91,6 +91,8 @@ ABV-IIITM Gwalior's published calendars live in `academicCalendar.ts`. Each one'
 
 Adding a semester that starts in the future offers to archive the current subjects. It is ticked by default when those subjects already have attendance, because that means they belong to an earlier semester.
 
+Before semesters existed, the check-in offered classes on every break and through the vacation, and marking them Holiday or Cancelled was the only way to keep them from counting. Settings offers to clear those marks: holiday and cancelled marks in a break, between semesters, or after the last one. They never counted, so no figure changes. Present and absent marks on a day off are never included, since one may be a makeup class. Days before the first recorded semester are left alone, because nothing says whether an unrecorded earlier semester had classes then.
+
 ## Write durability
 
 The store keeps its authoritative values in refs and mirrors them into React,
