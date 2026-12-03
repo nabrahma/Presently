@@ -53,9 +53,24 @@
   --ease-ios: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
+/*
+  The bottom safe area, as a constant.
+
+  Chrome on Android draws its own light bar over the gesture area unless the
+  page draws there itself. Padding with safe-area-inset-bottom, which changes as
+  that bar comes and goes, is the pattern Chrome treats as layout thrashing, and
+  on seeing it Chrome keeps its bar in place. The max inset is the largest the
+  area can be, so it never changes and the app's own black runs to the edge.
+  Browsers without it, Safari among them, fall back to the ordinary inset.
+*/
+:root {
+  --safe-bottom: env(safe-area-max-inset-bottom, env(safe-area-inset-bottom, 0px));
+}
+
 @layer base {
   html {
     height: 100%;
+    background-color: var(--color-night);
     -webkit-text-size-adjust: 100%;
     color-scheme: dark;
   }

@@ -45,7 +45,7 @@ export function Shell() {
           // Desktop: a full-height rail beside it.
           'md:flex md:w-[14.5rem] md:flex-col md:border-r md:border-night-line md:px-4 md:py-6 lg:w-[16rem]',
           // The safe area only exists on the phone layout; the rail ignores it.
-          'pb-[max(0.75rem,env(safe-area-inset-bottom))] md:pb-6'
+          'pb-[max(0.75rem,var(--safe-bottom))] md:pb-6'
         )}
       >
         <NavLink

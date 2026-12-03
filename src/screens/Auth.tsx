@@ -311,7 +311,7 @@ function Frame({ children }: { children: ReactNode }) {
         className="mx-auto flex min-h-full w-full max-w-[28rem] flex-col justify-center px-3"
         style={{
           paddingTop: 'max(1.5rem, env(safe-area-inset-top))',
-          paddingBottom: 'max(1rem, env(safe-area-inset-bottom))'
+          paddingBottom: 'max(1rem, var(--safe-bottom))'
         }}
       >
         {children}

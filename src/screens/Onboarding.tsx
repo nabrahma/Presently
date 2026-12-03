@@ -88,7 +88,7 @@ export function Onboarding() {
         className="mx-auto flex min-h-full w-full max-w-[30rem] flex-col px-3"
         style={{
           paddingTop: 'max(1.25rem, env(safe-area-inset-top))',
-          paddingBottom: 'max(1rem, env(safe-area-inset-bottom))'
+          paddingBottom: 'max(1rem, var(--safe-bottom))'
         }}
       >
         <div className="mb-8 px-2">
