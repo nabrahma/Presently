@@ -259,12 +259,14 @@ function Folder({
             <Odometer value={stats.percentage === null ? '–' : String(stats.percentage)} />
             <span className="ml-1 text-[0.4em] opacity-60">%</span>
           </p>
-          <div className="pb-2 text-right font-mono text-[0.75rem] leading-relaxed uppercase">
+          {/* White on a dark plate, so the figures read the same on every
+              folder colour and over the dots. */}
+          <div className="mb-2 shrink-0 rounded-xl bg-night/85 px-3 py-2 text-right font-mono text-[0.75rem] leading-relaxed text-snow uppercase backdrop-blur-sm">
             <p>
               {stats.present}/{stats.total} attended
             </p>
-            <p className="opacity-65">Target {subject.targetPercentage}%</p>
-            {below ? <p className="font-semibold">Below target</p> : null}
+            <p className="text-snow-muted">Target {subject.targetPercentage}%</p>
+            {below ? <p className="font-semibold text-coral">Below target</p> : null}
           </div>
         </div>
 

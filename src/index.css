@@ -185,6 +185,20 @@
     -webkit-overflow-scrolling: touch;
   }
 
+  /*
+    Panels scroll inside themselves only where the page is held to one
+    window, on a desktop. Below that the page is the one thing that scrolls:
+    a panel that was a scroll container, even one a pixel too short, would
+    take a swipe that started on it and, being contained, never hand it on,
+    so the page would seem to ignore some touches.
+  */
+  @media (width < 64rem) {
+    main .scroll-region {
+      overflow: visible;
+      overscroll-behavior: auto;
+    }
+  }
+
   /* A visible scrollbar inside a phone-sized app looks like a browser. */
   @media (pointer: coarse) {
     .scroll-region {

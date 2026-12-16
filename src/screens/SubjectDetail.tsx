@@ -202,7 +202,7 @@ export function SubjectDetail() {
             {siblings.length > 1 ? (
               <nav
                 aria-label="Other subjects"
-                className="scroll-fade -ml-px hidden min-h-0 w-11 shrink-0 flex-col gap-2 overflow-y-auto pt-14 [scrollbar-width:none] md:flex"
+                className="scroll-fade -ml-px hidden min-h-0 w-11 shrink-0 flex-col gap-2 pt-14 [scrollbar-width:none] md:flex lg:overflow-y-auto"
               >
                 {siblings.map((item) => {
                   const current = item.subject.id === subject.id
