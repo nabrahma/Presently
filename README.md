@@ -4,44 +4,60 @@
 
 ### Attendance, without the mental arithmetic.
 
-Know exactly how many classes you can miss.<br />
-And exactly how many you need.
+How many classes are left. How many you can miss.<br />
+Where you stand right now. For every subject.
 
-**[Try it now](https://presently-beta.vercel.app)** · **[Run it yourself](#run-it-yourself)** · **[MIT licensed](LICENSE)**
+**[Try it now](https://presently-beta.vercel.app)** · **[Case study](docs/case-study.md)** · **[Run it yourself](#run-it-yourself)** · **[MIT licensed](LICENSE)**
 
 <br />
 
-<img src="docs/screenshots/today.png" width="250" alt="Today shows the daily check-in, classes needed to catch up and per-subject standings." />
+<img src="docs/screenshots/today.png" width="250" alt="Today asks 'Can I skip today?' and answers with one figure, then lists the check-in and every subject worst first." />
 &nbsp;&nbsp;
-<img src="docs/screenshots/subjects.png" width="250" alt="Expandable subjects show attendance, course codes and classes to spare." />
+<img src="docs/screenshots/subject.png" width="250" alt="Discrete Mathematics at 62.5%: 18 classes left, none can be skipped, all 18 must be attended, drawn as a strip of the whole semester." />
 &nbsp;&nbsp;
-<img src="docs/screenshots/subject.png" width="250" alt="Discrete Mathematics needs 14 more classes to reach the 80% target." />
+<img src="docs/screenshots/what-if.png" width="250" alt="The what-if planner: skipping 12 of the 28 classes left would finish at 69.4%, three skips too many." />
 
 </div>
 
 <br />
 
-## One number. The right one.
+## The three numbers that matter.
 
-A percentage tells you where you have been. Presently tells you what to do next.
+Every student keeps the same running sum in their head: *if I skip this one, am I still safe?* Presently answers it, for each subject on its own, the way colleges count:
 
-Colleges hold every subject to the line on its own, so Presently does too. For each subject, it tells you one of two things:
-
-> **Miss your next 3 classes** and you are still on target.
+> **Where you are.** 85.7%, 18 of 21 attended.
 >
-> **Attend your next 14 classes** to get back on target.
+> **What is left.** 28 classes until the semester ends, breaks taken out.
+>
+> **What you can miss.** 9 of those 28, and you still finish at 75%.
 
-It never needs to guess how many classes are left in the term. The number is worked out from what has already happened, so it is always true right now. Every class you attend raises it. Cancellations and holidays never change it.
+Give it your semester's dates once, and it counts every class still on the timetable. Without dates it still works, using the cautious figure: how many you could miss if no more classes ever happened.
 
-No spreadsheet. No calculator. No guessing whether one more skip is the one that costs you.
+Every class you attend raises your margin. Cancellations and holidays never change it.
 
 <br />
 
-## Three seconds a day.
+## Can I skip today?
 
-Open it, and today's classes are already waiting. Tap **Present**, **Absent**, **Cancelled** or **Holiday**. Use **All present** to mark the remaining classes.
+Open it in the morning and that is the first thing it answers: one figure for how many of today's classes are safe to skip, and a sentence naming the ones that are not.
 
-Each class shows its own subject's margin right beside it, so "can I skip this one?" has an answer before you decide. The overview shows which subject is closest to or furthest below its own target. Everything updates the moment you tap. Nothing to save, nothing to sync by hand.
+Each class in the check-in shows what skipping it would cost before you decide: *can skip 9 of 28 left*, or *miss it and you drop to 58.8%*. Tap **Present**, **Absent**, **Cancelled** or **Holiday**, or **All present** for the rest. The numbers roll to their new values the moment you tap.
+
+<br />
+
+## See the whole semester at once.
+
+<div align="center">
+<img src="docs/screenshots/subjects.png" width="250" alt="Subjects, worst first: each card shows its verdict, percentage, a strip of the semester, and how many classes are left, can be skipped and must be attended." />
+&nbsp;&nbsp;
+<img src="docs/screenshots/today-checked.png" width="250" alt="Today after checking in: 'All checked in', with the semester list below." />
+</div>
+
+<br />
+
+Every class of the semester is one cell on a strip: the ones you attended, the ones you missed, the ones still needed, and the ones free to miss. How much room you have reads off the shape before you read a number.
+
+**Plan ahead.** The what-if planner spends skips for you before you spend them for real. Drag it to the week of the fest and see exactly where you would finish, and by how much a plan overshoots.
 
 <br />
 
@@ -63,6 +79,7 @@ The calendar shows your whole term at a glance: a dot under every day, coloured 
 
 - **Cancelled and Holiday never count.** They were never a chance to attend, so they never move your number.
 - **Every subject on its own.** No overall percentage to hide a failing subject behind, and no adding margins together. Three spare in one subject and two in another is not five to spend anywhere.
+- **Honest when it is too late.** If even attending every class left cannot reach the target, it says so, instead of advising a comeback run longer than the semester.
 - **Exact to the class.** The formulas run in whole numbers, so being exactly on target never gets rounded into an off-by-one. That matters when the answer is "you can miss one more".
 
 <br />
@@ -75,7 +92,7 @@ The calendar shows your whole term at a glance: a dot under every day, coloured 
 
 **Every screen size.** A bottom dock on phones, top navigation on tablets and a two-column dashboard on larger screens.
 
-<img src="docs/screenshots/desktop.png" width="960" alt="Desktop dashboard with daily attendance alongside subject standings." />
+<img src="docs/screenshots/desktop.png" width="960" alt="Desktop: 'Can I skip today?' answered above the check-in, with the semester list beside it." />
 
 **Your targets, your timetable.** Set a target for each subject, with a separate timetable for lectures, labs and tutorials. Archive a subject when the term ends.
 
@@ -197,7 +214,17 @@ comeback   = ceil((target × T − P × 100) / (100 − target))
 
 Both formulas are evaluated in integer space rather than with a fractional target. In floating point, `0.75 × 20` is `14.999999999999998`, which turns an exactly-on-target record into an off-by-one. That is a real difference when the answer is "you can miss one more".
 
-`bunkable` assumes you miss every class that happens from now on, so it needs no guess about how many classes remain. It is a floor: attending raises it, and cancellations and holidays leave it untouched.
+`bunkable` assumes no more classes happen at all, so it needs no dates. It is the floor, and the figure shown when no semester dates are set.
+
+With dates, the timetable gives `L`, the classes still to come (today's unmarked ones included, breaks excluded), and the forecast solves for the semester's end instead:
+
+```text
+canSkip    = floor((100 × (P + L) − target × (T + L)) / 100)   capped at L
+mustAttend = L − canSkip
+best       = (P + L) / (T + L)                                  if every class left is attended
+```
+
+A negative `canSkip` means the target is out of reach even attending everything left, and the app says so. The implementation is in [src/lib/forecast.ts](src/lib/forecast.ts).
 
 Every figure is per subject, against that subject's own target. The Today summary ranks subjects with `standings` rather than pooling them: it shows the subject furthest below or closest to its target, and the *smallest* spare margin rather than a sum of margins. Whether a subject is on target is decided in integer space too, so 74.96% counts as below 75% even though it displays as 75.0.
 
@@ -215,7 +242,7 @@ The implementation is in [src/lib/attendanceMath.ts](src/lib/attendanceMath.ts).
 | Application | React 19, TypeScript, Vite |
 | Styling | Tailwind CSS v4, with the palette defined once as CSS custom properties |
 | Type | Jersey 10 and Plus Jakarta Sans, self-hosted |
-| Motion | Motion, for transitions and the sliding dock indicator |
+| Motion | Motion, for rolling figures, verdict swaps, list re-ranking and the dock indicator |
 | Sheets | Vaul, for drag-to-dismiss drawers |
 | Icons | Hand-drawn SVG on a 16 × 16 grid |
 | Auth and data | Supabase Auth, Postgres, Row Level Security |
@@ -229,6 +256,7 @@ src/
   screens/             one file per route
   lib/
     attendanceMath.ts  pure, tested attendance calculations
+    forecast.ts        classes left, skips allowed, the what-if maths
     date.ts            local-calendar date keys
     schedule.ts        timetable expansion for a given day
     csv.ts             export and escaping
@@ -245,7 +273,9 @@ supabase/migrations/   versioned database schema
 
 Presently is installed and opened for a few seconds a day, so it is built as an app rather than a page. The viewport is pinned and exactly one region scrolls. The header and navigation are a layout route that mounts once, so moving between tabs slides an indicator instead of repainting the chrome. The screens themselves swap instantly, as a native tab bar does, and every tab's code is fetched in the background after launch so even a first visit does not wait on the network. Safe areas are respected, and inputs are 16px so focusing one never zooms the layout.
 
-Headings use Jersey 10 on a charcoal canvas. Cream panels hold the forms and check-ins, lavender highlights summaries and peach flags subjects below target. The calendar mascot, pixel course codes and action icons are drawn in code with inline SVG. The app icons are rendered from `public/favicon.svg`.
+Colour means state, never decoration: lime is attended or safe, amber is the last skip, coral is missed or not safe, violet is time off. Headings and text use Plus Jakarta Sans in sentence case; the pixel face Jersey 10 is kept for figures, where it reads like a scoreboard. Only what is acted on sits on cream paper. The calendar mascot, pixel course codes and icons are drawn in code with inline SVG.
+
+Motion follows one rule: animate the figure that changed, only when it changed. Digits roll, verdicts swap with a short blur, a changed strip cell pops, and rows re-rank with a spring. Nothing replays on every visit, and *reduce motion* is respected. The full reasoning is in the [case study](docs/case-study.md).
 
 </details>
 
@@ -260,7 +290,7 @@ The phone layout is the baseline, and the wider layouts do not change it.
 | --- | --- |
 | under 768px | Bottom dock and a single column for daily check-ins. |
 | 768px and up | Navigation moves to the top of the screen. |
-| 1024px and up | Check-ins sit beside the overview. Subject details split into a sticky summary beside the history. |
+| 1024px and up | The check-in sits beside the semester list. A subject's scoreboard and planner stay in view beside its history. |
 
 Two details depend on the *pointer* rather than the width, because that is what they are actually about:
 

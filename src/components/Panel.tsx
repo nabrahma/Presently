@@ -192,7 +192,7 @@ export function SectionHead({
 }) {
   return (
     <div className={cn('mb-1 flex items-end justify-between gap-3 border-b border-line pb-3', className)}>
-      <h2 className="poster text-[2rem]">{label}</h2>
+      <h2 className="poster text-[1.35rem] md:text-[1.6rem]">{label}</h2>
       {action}
     </div>
   )

@@ -62,7 +62,7 @@ export function Sheet({ open, onClose, title, description, children, footer }: S
           >
             <div className="flex items-start justify-between gap-4 px-7 pt-6 pb-4">
               <div className="min-w-0">
-                <Dialog.Title className="poster text-[1.9rem] [overflow-wrap:anywhere]">{title}</Dialog.Title>
+                <Dialog.Title className="poster text-[1.5rem] [overflow-wrap:anywhere]">{title}</Dialog.Title>
                 {description ? (
                   <Dialog.Description className="mt-2 text-[0.86rem] text-ink-muted">
                     {description}
@@ -100,7 +100,7 @@ export function Sheet({ open, onClose, title, description, children, footer }: S
 
           <div className="flex items-start justify-between gap-4 px-5 pt-4 pb-4">
             <div className="min-w-0">
-              <Drawer.Title className="poster text-[1.9rem] [overflow-wrap:anywhere]">{title}</Drawer.Title>
+              <Drawer.Title className="poster text-[1.5rem] [overflow-wrap:anywhere]">{title}</Drawer.Title>
               {description ? (
                 <Drawer.Description className="mt-2 text-[0.86rem] text-ink-muted">
                   {description}

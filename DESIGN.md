@@ -28,17 +28,37 @@ It deliberately excludes institution integrations, social features, notification
 | Integer arithmetic in the maths module | Fractional target | `0.75 × 20` is `14.999999999999998` in floating point, which silently breaks the exactly-on-target case. |
 | Semester dates as a JSON column on the profile | A `terms` table | A person has a handful of terms, always read and written together. Riding on the profile row means they sync through the existing path with no new outbox kind, and the client sanitises them on the way in either way. |
 | Projected calendars in whole weeks | Same date next year | Classes begin on a weekday. A whole-week shift keeps a Monday start on a Monday. Taking the week count closest to the elapsed years stops drift from building up. |
+| Forecast from the timetable and the semester's dates | Margin from past records only | Students ask how many of the classes *left* they can miss. The past-only margin understated the room early in a semester and could advise a comeback longer than the semester itself. It remains as the fallback when no dates are set. |
+| One hook computes every subject's standing | Each screen computes its own | Today and Subjects show the same verdicts and forecasts, from one pass over the records, so they can never disagree. |
+| Lead Today with "Can I skip today?" | The date, or a summary of stats | The date is on the phone already. The question is why the app is opened, so its answer takes the hero slot. |
 
 ## Interface
 
-Headings and large numbers use Jersey 10. Form labels and smaller text use Plus Jakarta Sans. Both fonts ship with the app. Container units let headings and figures adapt to the width of their own panel.
+Every screen is organised around three questions, in this order: where does this subject stand, how many classes are left, and how many of them can be missed. Today adds a fourth in front of them: can I skip today?
 
-- Cream panels hold the daily check-in and forms. Stepped corners frame each panel. Actions share a row with the heading and use square buttons with a hard shadow.
-- The lavender overview compares subjects against their own targets. Peach highlights subjects that need attention.
-- The calendar recap counts recorded sessions in the selected month, including archived subjects. Holidays and cancellations are grouped under “Off”.
-- Subject rows show a pixel code, attendance and margin. Expand one to see the schedule, target and link to its history. The weekly chart fits into spare height and counts scheduled sessions, including repeated sessions on the same day.
-- The runner moves through eight poses and the stars loop every two seconds. Both stay still when reduced motion is enabled.
-- Recent classes appear as a grid of green checks for present, coral crosses for absent and dashes for holidays or cancellations. A text label summarises their counts.
+**Colour means state.** One mapping, used by chips, strip cells, figures and the what-if track alike:
+
+| Colour | Means |
+| --- | --- |
+| Lime | Attended, safe to skip, inside the margin |
+| Amber | The last skip |
+| Coral | Missed, don't skip, past the margin |
+| Violet | Time off, information, the brand's second voice |
+
+A subject's own colour appears only as a small square beside its name. Colour is never the only signal: verdicts carry a glyph and words, and the strip has a spoken summary.
+
+**Type.** Plus Jakarta Sans for every heading, label and sentence, in sentence case. Jersey 10, the pixel face, only for figures, where it reads like a scoreboard. Both ship with the app.
+
+**Surfaces.** The night canvas holds what is read. Cream paper holds what is acted on: the check-in, forms, sheets and a subject's history. Stepped pixel corners are the only radius.
+
+**Components that carry the product:**
+
+- *Verdict chip.* Safe to skip, Last skip, Don't skip, Out of reach. Derived from the forecast when there is one, otherwise from the margin.
+- *Semester strip.* One cell per class: attended, missed, still needed, free to miss. Cancelled classes and holidays get no cell because they never count.
+- *Odometer.* Figures roll digit by digit to a new value. The plain number is what assistive technology reads.
+- *What-if planner.* A native range input that spends skips on the strip and shows the final figure.
+
+**Motion.** Animate the figure that changed, only when it changed. Durations stay under 300 ms for state changes, with `cubic-bezier(0.23, 1, 0.32, 1)` and zero-bounce springs. The one-off flourishes (Today's answer rolling in, the strip filling in) play once, not on every visit. Reduced motion is honoured in CSS and through `MotionConfig`, and nothing is communicated by motion alone.
 
 The shell pins itself to the viewport with exactly one scroll region inside it.
 The page itself never scrolls, which removes the rubber-band bounce that gives a
@@ -46,7 +66,7 @@ PWA away.
 
 ## Widths and pointers
 
-The four navigation links move from a bottom dock to a top bar at 768px. A test checks that only one navigation menu appears in the accessibility tree. Today switches to two columns at 768px. The calendar, subject history and settings switch at 1024px.
+The four navigation links move from a bottom dock to a top bar at 768px. A test checks that only one navigation menu appears in the accessibility tree. Subject cards go two-up at 768px. Today's check-in and semester list, a subject's scoreboard and its history, the calendar and settings all split into two columns at 1024px.
 
 Two decisions are keyed to the pointer rather than the width, because that is
 what they are really about:

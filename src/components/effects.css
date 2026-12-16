@@ -33,11 +33,6 @@
   .route-body {
     animation: route-enter 0.24s var(--ease-ios);
   }
-  .bar-fill {
-    transform-origin: left;
-    animation: grow-bar 0.58s var(--ease-ios);
-    transition: width 0.4s var(--ease-ios);
-  }
   .check-complete {
     animation: stamp-down 0.38s var(--ease-ios);
   }
@@ -59,11 +54,6 @@
     from {
       opacity: 0;
       transform: translateY(6px);
-    }
-  }
-  @keyframes grow-bar {
-    from {
-      transform: scaleX(0);
     }
   }
   @keyframes stamp-down {
@@ -169,21 +159,6 @@
       transform: translateY(5px);
       opacity: 0.45;
     }
-  }
-}
-@media (width < 24rem) {
-  .today-layout > div > section,
-  .today-layout aside {
-    padding-inline: 0.75rem;
-  }
-  .today-layout .slot a {
-    gap: 0.5rem;
-  }
-  .today-layout .slot a p:first-child {
-    font-size: 0.86rem;
-  }
-  .today-layout .slot a > span {
-    width: 3rem;
   }
 }
 

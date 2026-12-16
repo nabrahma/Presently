@@ -31,7 +31,7 @@ export class ErrorBoundary extends Component<Props, State> {
     return (
       <div className="flex h-full items-center justify-center px-6">
         <div className="w-full max-w-[22rem] text-center">
-          <h1 className="poster text-[2.4rem] text-snow">Something <span className="text-violet">broke</span></h1>
+          <h1 className="poster text-[2rem] text-snow">Something <span className="text-violet">broke</span></h1>
           <p className="mt-4 text-[0.92rem] leading-relaxed text-snow-muted">
             Your attendance is safe — it is stored on this device and in your account. Reloading
             usually clears this.

@@ -45,6 +45,9 @@
   --color-amber-deep: #94600a;
 
   --ease-ios: cubic-bezier(0.32, 0.72, 0, 1);
+  /* A strong ease-out for anything that enters or changes state. The stock
+     curve starts too slowly to feel like a response to a tap. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 /*
@@ -207,8 +210,14 @@
     color-scheme: light;
   }
 
+  /*
+    Headings speak in sentence case, in the same family as everything else.
+    The pixel face is kept for one job, the figures, where it reads as a
+    scoreboard; set as every heading in capitals it shouted over the numbers
+    it was meant to frame.
+  */
   .poster {
-    @apply font-poster font-normal uppercase leading-[0.88];
+    @apply font-sans leading-[1.02] font-extrabold tracking-[-0.035em] text-balance;
   }
 
   .overview {
@@ -375,6 +384,85 @@
       font-size: 0.85rem;
     }
   }
+}
+
+/* A digit column of the odometer: one face tall, the rest rolled out of view. */
+.odometer-digit {
+  position: relative;
+  display: inline-block;
+  height: 1em;
+  line-height: 1em;
+  overflow: hidden;
+  mask-image: linear-gradient(transparent, #000 14%, #000 86%, transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* A strip cell whose state just changed: a mark landing, a what-if spend. */
+  .strip-cell-pop {
+    animation: cell-pop 0.32s var(--ease-out);
+  }
+  /* The strip filling in, once, on the screen that is about it. */
+  .strip-cell-in {
+    animation: cell-in 0.36s var(--ease-out) backwards;
+  }
+  @keyframes cell-pop {
+    0% {
+      scale: 0.35;
+    }
+    55% {
+      scale: 1.25;
+    }
+  }
+  @keyframes cell-in {
+    from {
+      scale: 0.4;
+      opacity: 0;
+    }
+  }
+}
+
+/* The what-if slider: a square thumb on a track that fills as skips are spent. */
+.what-if-range {
+  --thumb: 1.5rem;
+  appearance: none;
+  height: var(--thumb);
+  background: transparent;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+.what-if-range::-webkit-slider-runnable-track {
+  height: 8px;
+  background: linear-gradient(to right, var(--track-fill) var(--fill), var(--color-night-line) var(--fill));
+}
+.what-if-range::-moz-range-track {
+  height: 8px;
+  background: linear-gradient(to right, var(--track-fill) var(--fill), var(--color-night-line) var(--fill));
+}
+.what-if-range::-webkit-slider-thumb {
+  appearance: none;
+  width: var(--thumb);
+  height: var(--thumb);
+  margin-top: calc(4px - var(--thumb) / 2);
+  background: var(--color-snow);
+  box-shadow: 3px 3px 0 var(--track-fill);
+  transition: scale 0.15s var(--ease-out);
+}
+.what-if-range::-moz-range-thumb {
+  width: var(--thumb);
+  height: var(--thumb);
+  border: 0;
+  border-radius: 0;
+  background: var(--color-snow);
+  box-shadow: 3px 3px 0 var(--track-fill);
+}
+.what-if-range:active::-webkit-slider-thumb {
+  scale: 1.12;
+}
+.what-if-range.is-safe {
+  --track-fill: var(--color-lime);
+}
+.what-if-range.is-over {
+  --track-fill: var(--color-coral);
 }
 
 /* Discrete 2-second loop. Both stars stay still with reduced motion. */

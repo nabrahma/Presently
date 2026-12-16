@@ -133,7 +133,7 @@ export function Auth() {
           <div className="grid h-14 w-14 place-items-center bg-lime text-night">
             <MailCheck size={22} />
           </div>
-          <h2 className="poster mt-6 text-[2.3rem]">Check your inbox</h2>
+          <h2 className="poster mt-6 text-[1.9rem]">Check your inbox</h2>
           <p className="mt-4 text-[0.95rem] leading-relaxed text-ink-muted">
             {method === 'link' ? 'A sign-in link' : 'A confirmation link'} is on its way to{' '}
             <span className="font-bold text-ink [overflow-wrap:anywhere]">{sentTo}</span>. Open it in this browser
@@ -309,15 +309,13 @@ function Frame({ children }: { children: ReactNode }) {
             <h1 className="poster">
               Know what
               <br />
-              <span className="text-violet">
-                you can{' '}
-                <span className="relative">
-                  miss.
-                  <Underline />
-                </span>
+              you can{' '}
+              <span className="relative">
+                miss.
+                <Underline />
               </span>
             </h1>
-            <p>Track attendance, see how many classes you can skip, and stay on target in every subject.</p>
+            <p>Every subject, every class left this semester, and exactly how many of them you can miss.</p>
           </div>
           <div className="auth-panel">{children}</div>
         </main>

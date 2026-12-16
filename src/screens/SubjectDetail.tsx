@@ -2,21 +2,22 @@ import { useMemo, useState } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { format } from 'date-fns'
 import { Archive, ArchiveRestore, ChevronLeft, History, Pencil, Trash2 } from '../components/Icons'
-import { ClassTally } from '../components/ClassTally'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { Empty } from '../components/Empty'
-import { Meter, ZONE_STAMP } from '../components/Gauge'
-import { Paper, SectionHead, StatRow, TabButton, type FigureTone } from '../components/Panel'
+import { Odometer } from '../components/Odometer'
+import { TabButton } from '../components/Panel'
+import { SemesterStrip, StripLegend } from '../components/SemesterStrip'
 import { Sheet } from '../components/Sheet'
-import { Stamp } from '../components/Stamp'
 import { StatusControl } from '../components/StatusControl'
 import { Booting } from '../components/Booting'
 import { SubjectForm, type SubjectDraft } from '../components/SubjectForm'
-import { attendanceStats, safetyZone } from '../lib/attendanceMath'
+import { VerdictChip } from '../components/Verdict'
+import { WhatIf } from '../components/WhatIf'
 import { cn } from '../lib/cn'
 import { keyToDate } from '../lib/date'
 import { weeklyLoad } from '../lib/schedule'
 import { useStore } from '../lib/store'
+import { useOutlooks, type SubjectOutlook } from '../lib/useOutlooks'
 import {
   STATUS_LABELS,
   SUBJECT_TYPE_LABELS,
@@ -25,68 +26,45 @@ import {
   type AttendanceStatus
 } from '../types'
 
-import { SubjectCode, abbreviation } from '../components/SubjectCode'
-
 export function SubjectDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const { subjects, records, hydrated, updateSubject, deleteSubject, setRecords, removeRecord } = useStore()
+  const { subjects, hydrated, updateSubject, deleteSubject, setRecords, removeRecord } = useStore()
+  const { byId } = useOutlooks()
 
   const [editing, setEditing] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [skips, setSkips] = useState<number | null>(null)
 
-  const subject = subjects.find((item) => item.id === id)
-
+  const entry = id ? byId.get(id) : undefined
   const subjectRecords = useMemo(
     () =>
-      records
-        .filter((record) => record.subjectId === id)
-        .sort((a, b) =>
-          a.recordDate === b.recordDate
-            ? a.sessionIndex - b.sessionIndex
-            : b.recordDate.localeCompare(a.recordDate)
-        ),
-    [id, records]
+      [...(entry?.records ?? [])].sort((a, b) =>
+        a.recordDate === b.recordDate
+          ? a.sessionIndex - b.sessionIndex
+          : b.recordDate.localeCompare(a.recordDate)
+      ),
+    [entry?.records]
   )
 
   // Deciding before the first fetch lands would bounce a returning user away
   // from a subject that does exist.
   if (!hydrated) return <Booting />
-  if (!subject) return <Navigate to="/subjects" replace />
+  if (!entry) return <Navigate to="/subjects" replace />
 
-  const stats = attendanceStats(subjectRecords, subject.targetPercentage)
-  const zone = safetyZone(stats.percentage, subject.targetPercentage)
+  const { subject, stats, outlook, verdict } = entry
+  const target = subject.targetPercentage
+  const below = stats.bunkable === null && stats.total > 0
   const perWeek = weeklyLoad(subject)
-
-  const margin: { value: string; caption: string; tone: FigureTone } =
-    stats.percentage === null
-      ? { value: '––', caption: '', tone: 'muted' }
-      : stats.bunkable !== null
-        ? {
-            value: String(stats.bunkable),
-            caption: 'spare',
-            tone: stats.bunkable === 0 ? 'default' : 'good'
-          }
-        : stats.comeback !== null
-          ? { value: String(stats.comeback), caption: 'needed', tone: 'bad' }
-          : { value: '––', caption: 'unreachable', tone: 'bad' }
-
-  const explanation =
-    stats.percentage === null
-      ? 'Mark a class to see how much room you have.'
-      : stats.bunkable !== null
-        ? stats.bunkable === 0
-          ? `Exactly on target. One more absence drops you below ${subject.targetPercentage}%.`
-          : `Miss your next ${stats.bunkable === 1 ? 'class' : `${stats.bunkable} classes`} and you are still at ${subject.targetPercentage}% or above. Cancellations and holidays don’t change your margin.`
-        : stats.comeback !== null
-          ? `Attend the next ${stats.comeback} ${stats.comeback === 1 ? 'class' : 'classes'} in a row to reach ${subject.targetPercentage}%.`
-          : `A ${subject.targetPercentage}% target cannot be recovered once a class has been missed.`
+  // The what-if starts at zero, so the strip shows the plain forecast until
+  // someone actually spends a skip on it.
+  const planned = skips ?? 0
 
   const meta = [
     subject.code,
     SUBJECT_TYPE_LABELS[subject.subjectType],
     perWeek > 0
-      ? `${subject.schedule.map((item) => WEEKDAY_LABELS[item.weekday]).join(' ')} · ${perWeek}/wk`
+      ? `${subject.schedule.map((item) => WEEKDAY_LABELS[item.weekday]).join(' ')}, ${perWeek} a week`
       : 'No timetable set',
     subject.isArchived ? 'Archived' : null
   ]
@@ -95,134 +73,144 @@ export function SubjectDetail() {
 
   return (
     <>
-      <header className="px-2 pt-2 pb-6 md:px-0 md:pt-0 md:pb-8">
+      <header className="px-1 pt-1 pb-5 md:px-0 md:pb-7">
         <Link
           to="/subjects"
-          className="inline-flex h-10 items-center gap-1 text-sm font-semibold text-snow-muted hover:text-snow"
+          className="-ml-1 inline-flex h-10 items-center gap-1 text-sm font-semibold text-snow-muted hover:text-snow"
         >
-          <ChevronLeft size={18} />
+          <ChevronLeft size={16} />
           Subjects
         </Link>
-        <div className="mt-2 flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <h1 className="poster text-[clamp(2rem,7vw,4rem)] [overflow-wrap:anywhere]">{subject.name}</h1>
-            <p className="mt-3 text-sm font-medium text-snow-muted [overflow-wrap:anywhere]">
-              <span
-                aria-hidden
-                className="mr-2 inline-block size-2.5"
-                style={{ backgroundColor: subject.color }}
-              />
-              {meta}
-            </p>
-          </div>
-          <Stamp
-            text={SUBJECT_TYPE_LABELS[subject.subjectType]}
-            tone={ZONE_STAMP[zone]}
-            size={88}
-            wideIcon
-            icon={<SubjectCode label={abbreviation(subject)} />}
-          />
-        </div>
+        <p className="mt-2 flex items-center gap-2 text-[0.85rem] font-semibold text-snow-muted [overflow-wrap:anywhere]">
+          <span aria-hidden className="size-2.5 shrink-0" style={{ backgroundColor: subject.color }} />
+          {meta}
+        </p>
+        <h1 className="poster mt-2 text-[clamp(2rem,8.5vw,3.75rem)] [overflow-wrap:anywhere]">{subject.name}</h1>
       </header>
 
-      <Paper>
-        <div className="lg:flex lg:items-start lg:gap-10">
-          <div className="min-w-0 lg:sticky lg:top-5 lg:w-[26rem] lg:shrink-0">
-            <div className="-mt-2 flex items-center justify-between">
-              <h2 className="poster text-[2rem]">Standing</h2>
-              <TabButton label={`Edit ${subject.name}`} onClick={() => setEditing(true)}>
-                <Pencil size={17} />
-              </TabButton>
-            </div>
-            <StatRow
-              className="mt-3"
-              size="lg"
-              items={[
-                {
-                  label: 'Attendance',
-                  value: stats.percentage === null ? '––' : String(stats.percentage),
-                  suffix: '%',
-                  tone: zone === 'danger' ? 'bad' : stats.percentage === null ? 'muted' : 'default'
-                },
-                { label: 'Margin', value: margin.value, note: margin.caption, tone: margin.tone },
-                {
-                  label: 'Classes',
-                  value: String(stats.present),
-                  suffix: `/ ${stats.total}`
-                }
-              ]}
-            />
-
-            <div className="mt-6">
-              <Meter percentage={stats.percentage} target={subject.targetPercentage} zone={zone} />
-              <p className="mt-2.5 flex justify-between text-[0.78rem] text-ink-muted">
-                <span>
-                  {stats.present}/{stats.total} counted
-                </span>
-                <span>target {subject.targetPercentage}%</span>
-              </p>
+      <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-5">
+        <div className="min-w-0 space-y-3 lg:sticky lg:top-3">
+          {/* The scoreboard: where the subject stands, and what is left. */}
+          <section aria-label="Standing" className="pixel-panel bg-night-raised px-4 pt-4 pb-5 md:px-6 md:pt-5">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="text-[0.85rem] font-semibold text-snow-muted">Attendance now</h2>
+              <div className="flex items-center gap-2">
+                {!subject.isArchived ? <VerdictChip verdict={verdict} /> : null}
+                <TabButton label={`Edit ${subject.name}`} onClick={() => setEditing(true)} tone="snow">
+                  <Pencil size={16} />
+                </TabButton>
+              </div>
             </div>
 
-            <p className="mt-6 pixel-card bg-violet-wash px-5 py-4 text-[0.9rem] leading-relaxed font-semibold">
-              {explanation}
+            <p
+              className={cn(
+                'figure mt-3 flex items-baseline text-[clamp(5rem,24vw,7.5rem)]',
+                stats.total === 0 ? 'text-snow-faint' : below ? 'text-coral' : 'text-snow'
+              )}
+            >
+              <Odometer value={stats.percentage === null ? '–' : String(stats.percentage)} rollIn />
+              <span className="ml-1 text-[0.4em]">%</span>
+              <span className="ml-auto self-end pb-[0.12em] font-sans text-[0.8rem] font-semibold text-snow-faint">
+                {stats.present} of {stats.total} attended, target {target}%
+              </span>
             </p>
 
-            <StatRow
-              className="mt-6"
-              items={(['present', 'absent', 'cancelled', 'holiday'] as const).map((status) => ({
-                label: STATUS_LABELS[status],
-                value: String(stats[status]),
-                tone: 'default'
-              }))}
-            />
-            {subjectRecords.length > 0 && (
-              <div className="mt-6 pixel-card bg-night p-5 text-snow">
-                <p className="mb-4 text-sm font-bold">Recent classes</p>
-                <ClassTally records={subjectRecords} limit={40} />
-                <div className="mt-4 flex flex-wrap gap-4 text-xs text-snow-muted">
-                  <span>Check · present</span>
-                  <span>Cross · absent</span>
-                  <span>Dash · off</span>
-                </div>
-              </div>
-            )}
-          </div>
-
-          <div className="mt-10 min-w-0 lg:mt-2 lg:flex-1">
-            <SectionHead label={`History · ${subjectRecords.length}`} />
-
-            {subjectRecords.length === 0 ? (
-              <div className="mt-4">
-                <Empty
-                  icon={<History size={18} />}
-                  title="Nothing recorded"
-                  text="Every class you mark appears here, newest first, and stays editable."
-                />
-              </div>
-            ) : (
-              <div>
-                {subjectRecords.map((record) => (
-                  <HistoryRow
-                    key={record.id}
-                    record={record}
-                    onChange={(status) =>
-                      void setRecords([
-                        {
-                          subjectId: record.subjectId,
-                          recordDate: record.recordDate,
-                          sessionIndex: record.sessionIndex,
-                          status
-                        }
-                      ])
-                    }
-                    onDelete={() => void removeRecord(record.id)}
+            <dl className="mt-4 grid grid-cols-3 border-t border-night-line pt-3.5">
+              {outlook ? (
+                <>
+                  <Figure label="Classes left" value={String(outlook.remaining)} />
+                  <Figure
+                    label="Can skip"
+                    value={outlook.canSkip === null ? '–' : String(outlook.canSkip)}
+                    tone={outlook.canSkip ? 'good' : 'bad'}
                   />
-                ))}
+                  <Figure label="Must attend" value={String(outlook.mustAttend)} />
+                </>
+              ) : (
+                <>
+                  <Figure label="Classes" value={String(stats.total)} />
+                  <Figure
+                    label="Margin"
+                    value={
+                      stats.bunkable !== null
+                        ? String(stats.bunkable)
+                        : stats.comeback !== null
+                          ? String(stats.comeback)
+                          : '–'
+                    }
+                    note={stats.bunkable !== null ? 'spare now' : stats.comeback !== null ? 'needed' : 'unreachable'}
+                    tone={stats.bunkable ? 'good' : 'bad'}
+                  />
+                  <Figure label="Best case" value="–" note="add dates" />
+                </>
+              )}
+            </dl>
+
+            <p className="mt-4 text-[0.92rem] leading-relaxed text-snow-muted">
+              {explain(entry)}
+            </p>
+
+            <SemesterStrip
+              records={entry.records}
+              outlook={outlook}
+              preview={outlook ? planned : undefined}
+              size="lg"
+              animateIn
+              className="mt-5"
+            />
+            <StripLegend className="mt-3.5" />
+          </section>
+
+          {outlook && outlook.remaining > 0 && !subject.isArchived ? (
+            <WhatIf stats={stats} outlook={outlook} skips={planned} onChange={setSkips} />
+          ) : null}
+
+          <dl className="grid grid-cols-4 pixel-panel bg-night-raised px-4 py-3.5 md:px-6">
+            {(['present', 'absent', 'cancelled', 'holiday'] as const).map((status) => (
+              <div key={status} className="min-w-0">
+                <dt className="truncate text-[0.72rem] font-semibold text-snow-faint">{STATUS_LABELS[status]}</dt>
+                <dd className="figure mt-1 text-[1.7rem] text-snow">{stats[status]}</dd>
               </div>
-            )}
-          </div>
+            ))}
+          </dl>
         </div>
-      </Paper>
+
+        <section aria-labelledby="history" className="paper pixel-panel min-w-0 px-4 pt-3 pb-3 md:px-6 md:pt-5">
+          <h2 id="history" className="poster border-b border-line pb-2.5 text-[1.35rem] md:text-[1.6rem]">
+            History · {subjectRecords.length}
+          </h2>
+
+          {subjectRecords.length === 0 ? (
+            <div className="mt-4 mb-2">
+              <Empty
+                icon={<History size={18} />}
+                title="Nothing recorded"
+                text="Every class you mark appears here, newest first, and stays editable."
+              />
+            </div>
+          ) : (
+            <div>
+              {subjectRecords.map((record) => (
+                <HistoryRow
+                  key={record.id}
+                  record={record}
+                  onChange={(status) =>
+                    void setRecords([
+                      {
+                        subjectId: record.subjectId,
+                        recordDate: record.recordDate,
+                        sessionIndex: record.sessionIndex,
+                        status
+                      }
+                    ])
+                  }
+                  onDelete={() => void removeRecord(record.id)}
+                />
+              ))}
+            </div>
+          )}
+        </section>
+      </div>
 
       <Sheet open={editing} onClose={() => setEditing(false)} title="Edit subject">
         <SubjectForm
@@ -288,6 +276,66 @@ export function SubjectDetail() {
         }}
       />
     </>
+  )
+}
+
+/** One sentence that says what the figures mean, in the order they matter. */
+function explain({ subject, stats, outlook }: SubjectOutlook): string {
+  const target = subject.targetPercentage
+  const classes = (count: number) => `${count} ${count === 1 ? 'class' : 'classes'}`
+
+  if (outlook) {
+    const { remaining, canSkip, best } = outlook
+    if (remaining === 0) {
+      return stats.total === 0
+        ? 'No classes left on the timetable this semester.'
+        : `No classes left this semester. It finishes at ${stats.percentage}%.`
+    }
+    if (canSkip === null) {
+      return `Even attending all ${classes(remaining)} left only reaches ${best}%, short of ${target}%. Every one you attend still raises it.`
+    }
+    if (canSkip === 0) {
+      return `Attend all ${classes(remaining)} left and you finish at ${best}%. Missing any one of them drops you below ${target}%.`
+    }
+    return `Of the ${classes(remaining)} left, you can miss ${canSkip} and still finish at ${target}% or above. Cancelled classes and holidays never count against you.`
+  }
+
+  if (stats.total === 0) return 'Mark a class to see how much room you have.'
+  if (stats.bunkable !== null) {
+    return stats.bunkable === 0
+      ? `Exactly on target. One more absence drops you below ${target}%.`
+      : `Miss your next ${stats.bunkable === 1 ? 'class' : classes(stats.bunkable)} and you are still at ${target}% or above. Add your semester dates to count the classes left.`
+  }
+  if (stats.comeback !== null) {
+    return `Attend the next ${classes(stats.comeback)} in a row to reach ${target}%.`
+  }
+  return `A ${target}% target cannot be recovered once a class has been missed.`
+}
+
+function Figure({
+  label,
+  value,
+  note,
+  tone
+}: {
+  label: string
+  value: string
+  note?: string
+  tone?: 'good' | 'bad'
+}) {
+  return (
+    <div className="min-w-0 border-night-line not-first:border-l not-first:pl-3.5">
+      <dt className="text-[0.75rem] font-semibold text-snow-faint">{label}</dt>
+      <dd
+        className={cn(
+          'figure mt-1.5 flex flex-wrap items-baseline gap-x-1.5 text-[2.5rem]',
+          tone === 'good' ? 'text-lime' : tone === 'bad' ? 'text-coral' : 'text-snow'
+        )}
+      >
+        {/^\d+$/.test(value) ? <Odometer value={value} /> : value}
+        {note ? <span className="font-sans text-[0.72rem] font-semibold text-snow-faint">{note}</span> : null}
+      </dd>
+    </div>
   )
 }
 

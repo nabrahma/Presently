@@ -160,7 +160,7 @@ export function Calendar() {
           <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
             <h2
               aria-live="polite"
-              className="poster min-w-0 text-[1.65rem] sm:text-[2.2rem]"
+              className="poster min-w-0 text-[1.4rem] sm:text-[1.75rem]"
             >
               {format(month, 'MMMM')}{' '}
               <span className="text-ink-muted">{format(month, 'yyyy')}</span>
@@ -287,7 +287,7 @@ export function Calendar() {
         </Paper>
         <aside className="overview min-w-0 pixel-panel bg-violet p-5 text-ink md:p-7">
           <div className="flex items-center justify-between">
-            <h2 className="poster text-3xl md:text-[2.6rem]">
+            <h2 className="poster text-[1.6rem] md:text-[2rem]">
               {format(month, 'MMMM')}
               <br />
               recap

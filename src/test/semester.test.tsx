@@ -94,7 +94,7 @@ function seed(terms: Term[], records: AttendanceRecord[] = []) {
 }
 
 const stored = () => JSON.parse(window.localStorage.getItem(DATA_KEY) ?? '{}')
-const onTodayScreen = () => screen.findByText('Least spare')
+const onTodayScreen = () => screen.findByRole('heading', { name: 'Your semester' })
 
 beforeEach(() => {
   window.localStorage.clear()

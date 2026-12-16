@@ -1,7 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -37,7 +37,7 @@ function mount(route = '/') {
 }
 
 /** Anchors on a fixed string rather than the date, which changes daily. */
-const onTodayScreen = () => screen.findByText('Least spare')
+const onTodayScreen = () => screen.findByRole('heading', { name: 'Your semester' })
 
 /** Moves from the details step, past the semester dates, to the subjects. */
 async function reachSubjectsStep(user: ReturnType<typeof userEvent.setup>) {
@@ -83,8 +83,8 @@ describe('first run', () => {
 
   it('completes setup and lands on the daily check-in', async () => {
     await completeSetup(true)
-    // Rendered uppercase by CSS, so the underlying text is unchanged.
-    expect(screen.getByText('Algorithms')).toBeTruthy()
+    // In the check-in and again in the semester list.
+    expect(screen.getAllByText('Algorithms').length).toBeGreaterThan(0)
   })
 })
 
@@ -109,7 +109,7 @@ describe('daily check-in', () => {
 
     // A second record rather than a replacement would read 1/2, not 0/1.
     await user.click(screen.getByRole('link', { name: /subjects/i }))
-    expect(await screen.findByText('0/1')).toBeTruthy()
+    expect(await screen.findByText(/^0\/1 attended/)).toBeTruthy()
   })
 })
 
@@ -287,52 +287,57 @@ describe('today summary', () => {
     )
   }
 
-  it('expands only the selected subject and links to the correct history', async () => {
+  it('opens a subject from its card and shows that history', async () => {
     seedStanding()
     const user = userEvent.setup()
     mount('/subjects')
-    const dsa = await screen.findByRole('button', { name: /DSA/ })
-    const lab = screen.getByRole('button', { name: /DBMS-L/ })
-    expect(dsa.getAttribute('aria-expanded')).toBe('false')
-    await user.click(lab)
-    expect(lab.getAttribute('aria-expanded')).toBe('true')
-    await user.click(dsa)
-    expect(lab.getAttribute('aria-expanded')).toBe('false')
-    expect(dsa.getAttribute('aria-expanded')).toBe('true')
-    const panel = document.getElementById(dsa.getAttribute('aria-controls')!)!
-    await user.click(panel.querySelector('a')!)
+    await user.click(await screen.findByRole('link', { name: /^DSA/ }))
     expect(await screen.findByRole('heading', { name: 'DSA' })).toBeTruthy()
     expect(screen.getByText(/history · 21/i)).toBeTruthy()
   })
 
-  it('leads with the lowest subject rather than a pooled percentage', async () => {
+  it('lists the semester worst first, with no pooled percentage', async () => {
     seedStanding()
     mount()
     await onTodayScreen()
 
-    expect(screen.getByText('Lowest · MA201')).toBeTruthy()
-    expect(screen.getByText('10/16 · target 75%')).toBeTruthy()
+    const semester = screen.getByRole('heading', { name: 'Your semester' }).closest('section')!
+    const rows = within(semester)
+      .getAllByRole('link')
+      .filter((link) => link.getAttribute('href')?.startsWith('/subjects/'))
+    // MA201 is the one below target, so it leads.
+    expect(rows[0].textContent).toMatch(/^MA201/)
+    expect(rows[0].textContent).toContain('Attend next 8')
     expect(screen.queryByText('Overall')).toBeNull()
     expect(screen.queryByText('78.4')).toBeNull()
   })
 
-  it('shows the smallest margin instead of adding margins together', async () => {
+  it("keeps each subject's margin its own instead of adding them together", async () => {
     seedStanding()
     mount()
     await onTodayScreen()
 
-    const tile = screen.getByText('Least spare').closest('[data-stat]') as HTMLElement
-    expect(tile.textContent).toBe('Least spare2classesDBMS-L')
+    const semester = screen.getByRole('heading', { name: 'Your semester' }).closest('section')!
+    expect(within(semester).getByText((_, node) => node?.textContent === '3 spare right now')).toBeTruthy()
+    expect(within(semester).getByText((_, node) => node?.textContent === '2 spare right now')).toBeTruthy()
+    // 3 + 2 would promise five skips that no single subject could afford.
+    expect(within(semester).queryByText((_, node) => node?.textContent === '5 spare right now')).toBeNull()
   })
 
-  it("puts each subject's own margin beside today's classes", async () => {
+  it("answers today's question per subject, beside each class", async () => {
     seedStanding()
     mount()
     await onTodayScreen()
 
-    expect(screen.getByText(/· 3 spare/)).toBeTruthy()
-    expect(screen.getByText(/· 2 spare/)).toBeTruthy()
+    // Every subject meets every day: two can be skipped, MA201 cannot.
+    expect(screen.getByRole('heading', { name: 'Can I skip today?' })).toBeTruthy()
+    expect(screen.getByText('2 of 3 classes are safe to skip.')).toBeTruthy()
     // 10/16 needs (10 + n) / (16 + n) ≥ 75%, so 8 in a row.
-    expect(screen.getByText(/· attend next 8/i)).toBeTruthy()
+    expect(screen.getByText(/MA201 needs the next 8 classes/)).toBeTruthy()
+
+    const checkIn = screen.getByRole('heading', { name: 'Check in' }).closest('section')!
+    expect(within(checkIn).getByText('3 spare')).toBeTruthy()
+    expect(within(checkIn).getByText('2 spare')).toBeTruthy()
+    expect(within(checkIn).getByText('attend next 8')).toBeTruthy()
   })
 })
