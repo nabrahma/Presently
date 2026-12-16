@@ -1,0 +1,195 @@
+/* One continuous grid, including the space beyond the reading width. */
+.app-shell,
+.auth-frame {
+  --grid: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='128' height='128' viewBox='0 0 128 128'%3E%3Cpath d='M0 .5H128M0 32.5H128M0 64.5H128M0 96.5H128M.5 0V128M32.5 0V128M64.5 0V128M96.5 0V128' fill='none' stroke='%23afa1ff' opacity='.055'/%3E%3Cpath d='M60 64.5h9M64.5 60v9' stroke='%23afa1ff' opacity='.24'/%3E%3C/svg%3E");
+  isolation: isolate;
+}
+.app-shell::before,
+.auth-frame::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  background: var(--grid), radial-gradient(ellipse at 85% 95%, #7263df18, transparent 65%);
+}
+.app-shell nav {
+  background: var(--color-night);
+}
+.app-shell nav a:focus-visible {
+  outline-offset: -3px;
+}
+@media (width >= 48rem) {
+  .app-shell nav {
+    background: transparent;
+  }
+}
+@media (width < 48rem) {
+  .app-shell::before {
+    opacity: 0.6;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .route-body {
+    animation: route-enter 0.24s var(--ease-ios);
+  }
+  .bar-fill {
+    transform-origin: left;
+    animation: grow-bar 0.58s var(--ease-ios);
+    transition: width 0.4s var(--ease-ios);
+  }
+  .check-complete {
+    animation: stamp-down 0.38s var(--ease-ios);
+  }
+  @keyframes code-hop {
+    35% {
+      transform: translateY(-1.2px);
+    }
+    70% {
+      transform: translateY(0.3px);
+    }
+  }
+  .slot a:hover .code-letter {
+    animation: code-hop 0.48s ease-out;
+  }
+  .app-shell nav a:hover svg {
+    animation: nav-pop 0.36s steps(4);
+  }
+  @keyframes route-enter {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+  @keyframes grow-bar {
+    from {
+      transform: scaleX(0);
+    }
+  }
+  @keyframes stamp-down {
+    0% {
+      scale: 1.3;
+      opacity: 0;
+    }
+    60% {
+      scale: 0.92;
+    }
+  }
+  @keyframes nav-pop {
+    45% {
+      translate: 0 -3px;
+    }
+    75% {
+      translate: 0 1px;
+    }
+  }
+}
+.run-frame:not(:first-child) {
+  visibility: hidden;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .run-frame {
+    animation: stride 1s steps(1) infinite;
+  }
+  @keyframes stride {
+    0% {
+      visibility: visible;
+    }
+    12.5%,
+    100% {
+      visibility: hidden;
+    }
+  }
+}
+.mark-burst {
+  pointer-events: none;
+  position: absolute;
+  left: 50%;
+  top: -1.2rem;
+  width: 4.5rem;
+  height: 2.5rem;
+  translate: -50% 0;
+  color: var(--color-ink);
+  z-index: 10;
+  overflow: visible;
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mark-burst {
+    animation: pop-mark 0.4s steps(7) both;
+  }
+  .mark-burst + span svg {
+    animation: mark-bounce 0.35s ease-out;
+  }
+  .month-cells > button {
+    animation: page-flip 0.25s var(--ease-ios) backwards;
+  }
+  .month-cells > button:nth-child(n + 8) {
+    animation-delay: 25ms;
+  }
+  .month-cells > button:nth-child(n + 15) {
+    animation-delay: 50ms;
+  }
+  .month-cells > button:nth-child(n + 22) {
+    animation-delay: 75ms;
+  }
+  .month-cells > button:nth-child(n + 29) {
+    animation-delay: 100ms;
+  }
+  .month-cells > button:nth-child(n + 36) {
+    animation-delay: 125ms;
+  }
+  @keyframes pop-mark {
+    0% {
+      opacity: 0;
+      transform: translateY(12px) scale(0.3);
+    }
+    15% {
+      opacity: 1;
+    }
+    55% {
+      opacity: 1;
+      transform: translateY(-3px) scale(1);
+    }
+    100% {
+      opacity: 0;
+      transform: translateY(-4px) scale(1.35);
+    }
+  }
+  @keyframes mark-bounce {
+    40% {
+      scale: 1.4;
+    }
+    72% {
+      scale: 0.9;
+    }
+  }
+  @keyframes page-flip {
+    from {
+      transform: translateY(5px);
+      opacity: 0.45;
+    }
+  }
+}
+@media (width < 24rem) {
+  .today-layout > div > section,
+  .today-layout aside {
+    padding-inline: 0.75rem;
+  }
+  .today-layout .slot a {
+    gap: 0.5rem;
+  }
+  .today-layout .slot a p:first-child {
+    font-size: 0.86rem;
+  }
+  .today-layout .slot a > span {
+    width: 3rem;
+  }
+}
+
+.course-code {
+  width: 100%;
+  height: 100%;
+  max-height: inherit;
+  overflow: visible;
+}

@@ -84,14 +84,6 @@ export const STATUS_LABELS: Record<AttendanceStatus, string> = {
   holiday: 'Holiday'
 }
 
-/** Short forms for the compact daily control, kept unambiguous. */
-export const STATUS_SHORT: Record<AttendanceStatus, string> = {
-  present: 'P',
-  absent: 'A',
-  cancelled: 'C',
-  holiday: 'H'
-}
-
 export const SUBJECT_TYPE_LABELS: Record<SubjectType, string> = {
   lecture: 'Lecture',
   lab: 'Lab',

@@ -1,5 +1,5 @@
 import { useId, useMemo, useState, type FormEvent } from 'react'
-import { Check } from 'lucide-react'
+import { Check } from './Icons'
 import { cn } from '../lib/cn'
 import { weeklyLoad } from '../lib/schedule'
 import {
@@ -229,12 +229,12 @@ export function SubjectForm({
               aria-pressed={color === option}
               onClick={() => setColor(option)}
               className={cn(
-                'grid h-9 w-9 place-items-center rounded-full transition-transform',
+                'grid h-9 w-9 place-items-center transition-transform',
                 color === option && 'scale-110 ring-2 ring-ink ring-offset-2 ring-offset-paper'
               )}
               style={{ backgroundColor: option }}
             >
-              {color === option ? <Check size={14} strokeWidth={3} className="text-snow" /> : null}
+              {color === option ? <Check size={14} className="text-snow" /> : null}
             </button>
           ))}
         </div>
@@ -242,7 +242,7 @@ export function SubjectForm({
 
       <fieldset>
         <legend className="field-label mb-3">Meeting days</legend>
-        <div className="flex flex-wrap gap-2">
+        <div className="grid grid-cols-7 gap-1">
           {[1, 2, 3, 4, 5, 6, 0].map((weekday) => {
             const active = schedule.some((item) => item.weekday === weekday)
             return (
@@ -253,7 +253,7 @@ export function SubjectForm({
                 aria-label={WEEKDAY_LABELS[weekday]}
                 onClick={() => toggleDay(weekday)}
                 className={cn(
-                  'h-11 w-11 rounded-full border-[1.5px] text-[0.8rem] font-bold transition-colors',
+                  'h-11 border-2 text-[0.8rem] font-bold transition-colors',
                   active ? 'border-ink bg-ink text-snow' : 'border-line text-ink hover:border-ink'
                 )}
               >
@@ -264,7 +264,7 @@ export function SubjectForm({
         </div>
 
         {schedule.length > 0 ? (
-          <div className="mt-4 rounded-2xl bg-mist px-4">
+          <div className="mt-4 bg-mist px-4">
             {schedule.map((item) => (
               <div
                 key={item.weekday}
@@ -272,7 +272,7 @@ export function SubjectForm({
               >
                 <span className="text-[0.92rem] font-bold">{WEEKDAY_LABELS[item.weekday]}</span>
                 <label className="flex items-center gap-2.5">
-                  <span className="text-[0.82rem] text-ink-muted italic">Sessions</span>
+                  <span className="text-[0.82rem] text-ink-muted">Sessions</span>
                   <input
                     type="number"
                     inputMode="numeric"
@@ -281,7 +281,7 @@ export function SubjectForm({
                     value={item.sessionsPerDay}
                     aria-label={`Sessions on ${WEEKDAY_LABELS[item.weekday]}`}
                     onChange={(event) => setSessions(item.weekday, Number(event.target.value))}
-                    className="h-10 w-14 rounded-xl border-[1.5px] border-line bg-paper text-center text-[16px] font-bold text-ink focus:border-ink focus:outline-none"
+                    className="h-10 w-14 border-2 border-line bg-paper text-center text-[16px] font-bold text-ink focus:border-ink focus:outline-none"
                   />
                 </label>
               </div>
@@ -290,7 +290,7 @@ export function SubjectForm({
         ) : (
           /* A subject with no days never reaches the daily check-in, which is
              confusing enough to say out loud. */
-          <p className="mt-3 text-[0.82rem] leading-relaxed text-ink-muted italic">
+          <p className="mt-3 text-[0.82rem] leading-relaxed text-ink-muted">
             No days selected. The subject can still be marked from the calendar, but it will not
             appear in your daily check-in.
           </p>

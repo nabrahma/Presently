@@ -1,6 +1,10 @@
+import { useState } from 'react'
+import { Check, X, Ban, Sun } from './Icons'
 import { motion } from 'motion/react'
 import { cn } from '../lib/cn'
-import { ATTENDANCE_STATUSES, STATUS_LABELS, STATUS_SHORT, type AttendanceStatus } from '../types'
+import { ATTENDANCE_STATUSES, STATUS_LABELS, type AttendanceStatus } from '../types'
+
+const ICONS = { present: Check, absent: X, cancelled: Ban, holiday: Sun }
 
 const FILL: Record<AttendanceStatus, string> = {
   present: 'bg-lime',
@@ -19,8 +23,7 @@ const TEXT_ON_FILL: Record<AttendanceStatus, string> = {
 interface StatusControlProps {
   value?: AttendanceStatus
   onChange: (status: AttendanceStatus) => void
-  /** Initials instead of words, for dense list rows. */
-  compact?: boolean
+  daily?: boolean
   label: string
   /** Distinguishes the sliding indicator between simultaneously mounted controls. */
   layoutId?: string
@@ -34,23 +37,16 @@ interface StatusControlProps {
  * accessible name, and the fill is never the only signal: the selected
  * option is also the only one that is solid, so it still reads in greyscale.
  */
-export function StatusControl({
-  value,
-  onChange,
-  compact = false,
-  label,
-  layoutId
-}: StatusControlProps) {
+export function StatusControl({ value, onChange, daily = false, label, layoutId }: StatusControlProps) {
+  const [burst, setBurst] = useState<{ status: AttendanceStatus; sequence: number }>()
   return (
     <div
       role="group"
       aria-label={label}
-      className={cn(
-        'relative flex rounded-full border-[1.5px] border-line p-[3px]',
-        compact ? 'shrink-0 gap-0.5' : 'w-full'
-      )}
+      className={cn('@container relative flex w-full', daily ? 'gap-2' : 'border-2 border-ink p-[3px]')}
     >
       {ATTENDANCE_STATUSES.map((status) => {
+        const Icon = ICONS[status]
         const selected = value === status
         return (
           <button
@@ -59,22 +55,52 @@ export function StatusControl({
             aria-pressed={selected}
             aria-label={STATUS_LABELS[status]}
             title={STATUS_LABELS[status]}
-            onClick={() => onChange(status)}
+            onClick={() => {
+              if (value !== status && !window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+                setBurst((last) => ({ status, sequence: (last?.sequence ?? 0) + 1 }))
+              onChange(status)
+            }}
             className={cn(
-              'relative rounded-full text-[0.78rem] font-bold transition-colors duration-150',
-              compact ? 'h-9 w-9' : 'h-11 flex-1 px-2 text-[0.84rem] font-semibold',
-              selected ? TEXT_ON_FILL[status] : 'text-ink-faint hover:text-ink'
+              'relative text-[0.78rem] font-bold transition-colors duration-150',
+              'min-w-0 flex-1 h-11 text-[clamp(0.68rem,3.8cqi,0.86rem)]',
+              daily && 'text-[clamp(0.65rem,3.8cqi,0.89rem)] keycap h-12 hover:bg-mist @md:h-11',
+              selected ? TEXT_ON_FILL[status] : 'text-ink-muted hover:text-ink',
+              daily && !selected && 'text-ink'
             )}
           >
             {selected ? (
               <motion.span
                 layoutId={layoutId ? `${layoutId}-status` : undefined}
-                className={cn('absolute inset-0 rounded-full', FILL[status])}
+                className={cn('absolute inset-0', FILL[status])}
                 transition={{ type: 'spring', stiffness: 460, damping: 36 }}
               />
             ) : null}
-            <span className="relative z-10">
-              {compact ? STATUS_SHORT[status] : STATUS_LABELS[status]}
+            {burst?.status === status && (
+              <svg
+                key={burst.sequence}
+                className="mark-burst"
+                viewBox="0 0 60 32"
+                shapeRendering="crispEdges"
+                aria-hidden
+                onAnimationEnd={(e) => {
+                  if (e.target === e.currentTarget) setBurst(undefined)
+                }}
+              >
+                <g fill="currentColor">
+                  <path d="M29 1h2v5h-2zM8 9h4v2H8zM48 9h4v2h-4z" />
+                  <path d="M17 2h2v2h2v2h-4zM39 4h2V2h2v4h-4z" />
+                </g>
+                <path fill="#6349d6" d="M13 1h2v2h-2zM45 1h2v2h-2zM24 6h2v2h-2zM35 6h2v2h-2z" />
+              </svg>
+            )}
+            <span
+              className={cn(
+                'relative z-10',
+                daily && 'flex flex-col items-center justify-center gap-0.5 @md:flex-row @md:gap-1.5'
+              )}
+            >
+              {daily && <Icon size={15} />}
+              {STATUS_LABELS[status]}
             </span>
           </button>
         )

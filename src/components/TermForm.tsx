@@ -1,5 +1,5 @@
 import { useId, useMemo, useState, type FormEvent } from 'react'
-import { Plus, X } from 'lucide-react'
+import { Plus, X } from './Icons'
 import { INSTITUTE, presetDraft, type CalendarPreset } from '../lib/academicCalendar'
 import { cn } from '../lib/cn'
 import { formatRange, isValidDateKey, monthSpan } from '../lib/date'
@@ -152,7 +152,7 @@ export function TermForm({
   return (
     <form onSubmit={submit} noValidate className="space-y-6">
       {offered.length > 0 ? (
-        <fieldset>
+        <fieldset className="min-w-0">
           <legend className="field-label mb-3">{INSTITUTE} calendar</legend>
           <div className="space-y-2">
             {offered.map((preset) => (
@@ -162,24 +162,24 @@ export function TermForm({
                 aria-pressed={presetKey === preset.key}
                 onClick={() => applyPreset(preset)}
                 className={cn(
-                  'flex w-full items-center gap-3 rounded-2xl px-4 py-3.5 text-left transition-colors active:opacity-70',
+                  'flex w-full items-center gap-2 px-3 py-3.5 text-left sm:gap-3 sm:px-4 transition-colors active:opacity-70',
                   presetKey === preset.key ? 'bg-ink text-snow' : 'bg-mist text-ink md:hover:bg-line'
                 )}
               >
                 <span
                   aria-hidden
                   className={cn(
-                    'grid h-5 w-5 shrink-0 place-items-center rounded-full border-[1.5px]',
+                    'grid h-5 w-5 shrink-0 place-items-center border-2',
                     presetKey === preset.key ? 'border-lime bg-lime' : 'border-line-strong'
                   )}
                 >
-                  {presetKey === preset.key ? <span className="h-1.5 w-1.5 rounded-full bg-night" /> : null}
+                  {presetKey === preset.key ? <span className="h-1.5 w-1.5 bg-night" /> : null}
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block text-[1rem] font-extrabold tracking-[-0.025em]">{preset.label}</span>
                   <span
                     className={cn(
-                      'mt-0.5 block truncate text-[0.8rem] italic',
+                      'mt-0.5 block text-[0.8rem]',
                       presetKey === preset.key ? 'text-snow-muted' : 'text-ink-muted'
                     )}
                   >
@@ -197,7 +197,7 @@ export function TermForm({
               </button>
             ))}
           </div>
-          <p className="mt-2.5 text-[0.82rem] leading-relaxed text-ink-muted italic">
+          <p className="mt-2.5 text-[0.82rem] leading-relaxed text-ink-muted">
             {selected?.estimated
               ? "Not published yet, so these dates are last year's calendar moved forward a year. Check them when the institute publishes the real one."
               : 'Tap one to fill in its dates and breaks, or enter your own below.'}
@@ -221,7 +221,7 @@ export function TermForm({
       </div>
 
       <div>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(9.75rem,1fr))] gap-3">
           <div>
             <label className="field-label" htmlFor={`${formId}-start`}>
               First class
@@ -263,13 +263,13 @@ export function TermForm({
             {errors.dates}
           </p>
         ) : (
-          <p className="mt-2.5 text-[0.82rem] leading-relaxed text-ink-muted italic">
+          <p className="mt-2.5 text-[0.82rem] leading-relaxed text-ink-muted">
             The last day of classes, not of exams. Attendance stops counting there.
           </p>
         )}
       </div>
 
-      <fieldset>
+      <fieldset className="min-w-0">
         <legend className="field-label mb-3">Breaks</legend>
 
         {breaks.length > 0 ? (
@@ -280,11 +280,11 @@ export function TermForm({
               return (
                 <div
                   key={item.key}
-                  className={cn('rounded-2xl border-[1.5px] bg-mist p-3', problem ? 'border-coral' : 'border-transparent')}
+                  className={cn('border-2 bg-mist p-3', problem ? 'border-coral' : 'border-transparent')}
                 >
                   <div className="flex items-center gap-2">
                     <input
-                      className="h-11 min-w-0 flex-1 rounded-xl border-[1.5px] border-transparent bg-paper px-3 text-[16px] font-semibold text-ink placeholder:font-normal placeholder:text-ink-faint focus:border-ink focus:outline-none"
+                      className="h-11 min-w-0 flex-1 border-2 border-transparent bg-paper px-3 text-[16px] font-semibold text-ink placeholder:font-normal placeholder:text-ink-faint focus:border-ink focus:outline-none"
                       value={item.label}
                       maxLength={MAX_TERM_LABEL_LENGTH}
                       autoComplete="off"
@@ -296,15 +296,15 @@ export function TermForm({
                       type="button"
                       aria-label={`Remove ${name}`}
                       onClick={() => removeBreak(item.key)}
-                      className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink-muted transition-colors hover:bg-paper active:opacity-60"
+                      className="grid h-11 w-11 shrink-0 place-items-center text-ink-muted transition-colors hover:bg-paper active:opacity-60"
                     >
                       <X size={15} />
                     </button>
                   </div>
-                  <div className="mt-2 grid grid-cols-2 gap-2">
+                  <div className="mt-2 grid grid-cols-[repeat(auto-fit,minmax(9.75rem,1fr))] gap-2">
                     <input
                       type="date"
-                      className="h-11 w-full rounded-xl border-[1.5px] border-transparent bg-paper px-2.5 text-[16px] text-ink focus:border-ink focus:outline-none"
+                      className="h-11 w-full border-2 border-transparent bg-paper px-2.5 text-[16px] text-ink focus:border-ink focus:outline-none"
                       value={item.start}
                       min={start || undefined}
                       max={end || undefined}
@@ -313,7 +313,7 @@ export function TermForm({
                     />
                     <input
                       type="date"
-                      className="h-11 w-full rounded-xl border-[1.5px] border-transparent bg-paper px-2.5 text-[16px] text-ink focus:border-ink focus:outline-none"
+                      className="h-11 w-full border-2 border-transparent bg-paper px-2.5 text-[16px] text-ink focus:border-ink focus:outline-none"
                       value={item.end}
                       min={item.start || start || undefined}
                       max={end || undefined}
@@ -331,7 +331,7 @@ export function TermForm({
             })}
           </div>
         ) : (
-          <p className="text-[0.82rem] leading-relaxed text-ink-muted italic">
+          <p className="text-[0.82rem] leading-relaxed text-ink-muted">
             Exam weeks and holidays with no regular classes. Days in a break stay off your check-in.
           </p>
         )}
@@ -340,16 +340,16 @@ export function TermForm({
           <button
             type="button"
             onClick={addBreak}
-            className="mt-3 inline-flex h-9 items-center gap-1.5 rounded-full border-[1.5px] border-ink px-4 text-[0.82rem] font-semibold active:opacity-60"
+            className="mt-3 inline-flex h-9 items-center gap-1.5 border-2 border-ink px-4 text-[0.82rem] font-semibold active:opacity-60"
           >
-            <Plus size={13} strokeWidth={2.4} />
+            <Plus size={13} />
             Add break
           </button>
         ) : null}
       </fieldset>
 
       {showArchive ? (
-        <label className="flex cursor-pointer items-start gap-3 rounded-2xl bg-lime-wash p-4">
+        <label className="flex cursor-pointer items-start gap-3 bg-lime-wash p-4">
           <input
             type="checkbox"
             checked={archive}
@@ -360,7 +360,7 @@ export function TermForm({
             <span className="block text-[0.95rem] font-bold tracking-[-0.01em]">
               Archive the {archivable} current {archivable === 1 ? 'subject' : 'subjects'}
             </span>
-            <span className="mt-1 block text-[0.82rem] leading-relaxed text-ink-muted italic">
+            <span className="mt-1 block text-[0.82rem] leading-relaxed text-ink-muted">
               A new semester brings new subjects. Archived ones keep their full history under
               Subjects, but stop appearing in your check-in.
             </span>

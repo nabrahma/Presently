@@ -1,5 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Presently">
-  <rect width="512" height="512" rx="116" fill="#16161a"/>
-  <path fill="#f4f4f2" transform="translate(-40 -18)" d="M154 112h129c84 0 132 47 132 121 0 75-48 123-132 123h-52v73h-77V112Zm77 66v112h43c41 0 62-20 62-56 0-37-21-56-62-56h-43Z"/>
-  <circle cx="380" cy="392" r="34" fill="#e2503a"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60" role="img" aria-label="Presently">
+  <rect width="60" height="60" rx="13" fill="#0c0c0d"/>
+  <g transform="translate(6 6) scale(3)" shape-rendering="crispEdges">
+    <path fill="#abfb58" d="M5 0h6v1h2v1h1v1h1v2h1v6h-1v2h-1v1h-1v1h-2v1H5v-1H3v-1H2v-1H1v-2H0V5h1V3h1V2h1V1h2Z" />
+    <path fill="#0c0c0d" d="M3 7h2v1h1v1h1V8h1V7h1V6h1V5h1V4h2v3h-1v1h-1v1h-1v1H9v1H8v1H6v-1H5v-1H4V9H3Z" />
+  </g>
 </svg>

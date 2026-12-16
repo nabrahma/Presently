@@ -31,30 +31,14 @@ It deliberately excludes institution integrations, social features, notification
 
 ## Interface
 
-Two surfaces carry every screen. The night canvas holds the screen's title and
-its headline figures; a white paper sheet rises over it and holds the work. The
-split tells you where to look: read the black, act on the white.
+Headings and large numbers use Jersey 10. Form labels and smaller text use Plus Jakarta Sans. Both fonts ship with the app. Container units let headings and figures adapt to the width of their own panel.
 
-- **Titles** are set large in Plus Jakarta Sans, a heavy word against a light
-  italic one ("Every / subject"). Each line is meant to stay one line, so the
-  size is worked out from the widest line against the block's own width with
-  container units, rather than fixed and left to wrap on a 360px phone.
-- **Figures** sit under small italic captions in a row split by hairlines. They
-  use tabular numerals so a changing digit never shifts its neighbours.
-- **The main action** sits in a notch cut into the sheet's top corner: a black
-  tab with a lime button, joined to the sheet by inverse corners.
-- **Stamps** are rotating circles of text. On Today and on each subject their
-  colour is the state: lime on track, coral catching up, violet nothing to do. They are decorative and
-  hidden from assistive technology; the same state is always written in words
-  nearby.
-- **Spheres** stand for classes: white for present, coral for absent, a dashed
-  ring for cancelled or a holiday. The row carries one text label with the
-  counts, so it reads as a single image rather than forty.
-
-Colour never carries meaning alone. The selected state in any control is also
-the only filled one, and every stamp and sphere has a written equivalent, so the
-app still reads in greyscale and to a screen reader. Text colours on the white
-sheet use deeper shades of each accent so they clear contrast on paper.
+- Cream panels hold the daily check-in and forms. Stepped corners frame each panel. Actions share a row with the heading and use square buttons with a hard shadow.
+- The lavender overview compares subjects against their own targets. Peach highlights subjects that need attention.
+- The calendar recap counts recorded sessions in the selected month, including archived subjects. Holidays and cancellations are grouped under “Off”.
+- Subject rows show a pixel code, attendance and margin. Expand one to see the schedule, target and link to its history. The weekly chart fits into spare height and counts scheduled sessions, including repeated sessions on the same day.
+- The runner moves through eight poses and the stars loop every two seconds. Both stay still when reduced motion is enabled.
+- Recent classes appear as a grid of green checks for present, coral crosses for absent and dashes for holidays or cancellations. A text label summarises their counts.
 
 The shell pins itself to the viewport with exactly one scroll region inside it.
 The page itself never scrolls, which removes the rubber-band bounce that gives a
@@ -62,14 +46,7 @@ PWA away.
 
 ## Widths and pointers
 
-Three tiers, with the phone as the baseline: under 768px it is a bottom dock and
-a single column; from 768px that same navigation becomes a sidebar rail and
-subjects become a card grid; from 1024px each subject splits into a sticky
-summary beside its history.
-
-The navigation is one element that restyles, not a phone copy plus a desktop
-copy. Two sets of links would mean two identical menus in the accessibility
-tree, and a test asserts there is only ever one.
+The four navigation links move from a bottom dock to a top bar at 768px. A test checks that only one navigation menu appears in the accessibility tree. Today switches to two columns at 768px. The calendar, subject history and settings switch at 1024px.
 
 Two decisions are keyed to the pointer rather than the width, because that is
 what they are really about:

@@ -5,60 +5,10 @@ import { cn } from '../lib/cn'
 /* Paper                                                                       */
 /* -------------------------------------------------------------------------- */
 
-/**
- * The white sheet the work happens on, rising out of the night canvas.
- *
- * `tab` puts a black notch in the top-right corner, holding the sheet's main
- * action, so the action reads as part of the canvas cutting into the paper
- * rather than a button floating on it.
- */
-export function Paper({
-  children,
-  tab,
-  className,
-  bodyClassName
-}: {
-  children: ReactNode
-  tab?: ReactNode
-  className?: string
-  bodyClassName?: string
-}) {
-  return (
-    <div className={cn('paper relative rounded-paper', className)}>
-      {tab ? <PaperTab>{tab}</PaperTab> : null}
-      <div className={cn('px-5 pt-6 pb-6 md:px-7 md:pt-7 md:pb-7', bodyClassName)}>{children}</div>
-    </div>
-  )
+export function Paper({ children }: { children: ReactNode }) {
+  return <div className="paper pixel-panel px-5 py-6 md:p-7">{children}</div>
 }
 
-/** Radius of the curves where the notch meets the paper, in pixels. */
-const NOTCH = 22
-
-/**
- * The notch. Its own bottom-left corner is rounded, and two small squares
- * shaded with a radial gradient round the paper's corners where they meet it,
- * so the edge flows instead of stepping.
- */
-function PaperTab({ children }: { children: ReactNode }) {
-  const corner = {
-    width: NOTCH,
-    height: NOTCH,
-    background: `radial-gradient(circle at 0 100%, var(--color-paper) ${NOTCH - 0.5}px, var(--color-night) ${NOTCH}px)`
-  }
-
-  return (
-    <div className="absolute top-0 right-0 z-10 flex items-center gap-1.5 rounded-bl-[1.6rem] bg-night pt-0 pr-0 pb-2.5 pl-2.5">
-      <span aria-hidden className="absolute top-0" style={{ ...corner, left: -NOTCH }} />
-      <span aria-hidden className="absolute right-0" style={{ ...corner, top: '100%' }} />
-      {children}
-    </div>
-  )
-}
-
-/**
- * A button for the notch: lime when it is the action, white otherwise. Round
- * around an icon; a pill when it carries words.
- */
 export function TabButton({
   label,
   onClick,
@@ -70,7 +20,6 @@ export function TabButton({
   onClick: () => void
   children: ReactNode
   tone?: 'lime' | 'snow'
-  /** Holds words rather than an icon, so it grows into a pill. */
   wide?: boolean
 }) {
   return (
@@ -80,8 +29,8 @@ export function TabButton({
       title={label}
       onClick={onClick}
       className={cn(
-        'flex h-11 items-center justify-center gap-1.5 rounded-full text-night transition-transform active:scale-95',
-        wide ? 'px-4 text-[0.86rem] font-bold tracking-[-0.01em]' : 'w-11',
+        'keycap flex h-11 items-center justify-center gap-1.5 text-night hover:brightness-95',
+        wide ? 'px-2 min-[375px]:px-3 text-xs min-[375px]:text-[0.86rem] font-bold tracking-[-0.01em]' : 'w-11',
         tone === 'lime' ? 'bg-lime' : 'bg-snow'
       )}
     >
@@ -99,17 +48,14 @@ export type FigureTone = 'default' | 'good' | 'bad' | 'muted'
 export interface StatItem {
   label: string
   value: string
-  /** Light italic unit after the figure: "classes", "%". */
+  /** Unit after the figure: "classes", "%". */
   suffix?: string
   /** One more line under the figure, such as the subject it belongs to. */
   note?: string
   tone?: FigureTone
 }
 
-/**
- * Figures in a row, each under an italic caption, split by hairlines. The
- * shape of the stat strip in the look this is drawn from.
- */
+/** The caption and number sizes follow the available width of the row. */
 export function StatRow({
   items,
   surface = 'paper',
@@ -126,7 +72,7 @@ export function StatRow({
   return (
     <div
       className={cn(
-        'grid border-t pt-3.5',
+        '@container grid border-t pt-3.5',
         night ? 'border-snow/25' : 'border-line',
         items.length === 2 && 'grid-cols-2',
         items.length === 3 && 'grid-cols-3',
@@ -146,13 +92,18 @@ export function StatRow({
             night ? 'border-snow/25' : 'border-line'
           )}
         >
-          <p className={cn('truncate text-[0.8rem] italic', night ? 'text-snow-muted' : 'text-ink-muted')}>
+          <p
+            className={cn(
+              'text-[clamp(0.68rem,3.6cqi,0.86rem)] leading-tight font-medium [overflow-wrap:anywhere]',
+              night ? 'text-snow-muted' : 'text-ink-muted'
+            )}
+          >
             {item.label}
           </p>
           <p
             className={cn(
-              'figure mt-2 flex items-baseline gap-1',
-              size === 'lg' ? 'text-[2.35rem]' : 'text-[1.85rem]',
+              'figure mt-2 flex flex-wrap items-baseline gap-1 [overflow-wrap:anywhere]',
+              size === 'lg' ? 'text-[min(11cqi,2.8rem)]' : 'text-[min(10cqi,2.6rem)]',
               figureTone(item.tone ?? 'default', night)
             )}
           >
@@ -160,7 +111,7 @@ export function StatRow({
             {item.suffix ? (
               <span
                 className={cn(
-                  'text-[0.42em] font-normal tracking-normal italic',
+                  'font-sans text-[max(0.7rem,0.42em)] font-medium tracking-normal',
                   night ? 'text-snow-muted' : 'text-ink-muted'
                 )}
               >
@@ -169,7 +120,12 @@ export function StatRow({
             ) : null}
           </p>
           {item.note ? (
-            <p className={cn('mt-1.5 truncate text-[0.72rem] font-semibold', night ? 'text-snow-faint' : 'text-ink-faint')}>
+            <p
+              className={cn(
+                'mt-1.5 text-[0.72rem] [overflow-wrap:anywhere] font-semibold',
+                night ? 'text-snow-faint' : 'text-ink-faint'
+              )}
+            >
               {item.note}
             </p>
           ) : null}
@@ -236,19 +192,19 @@ export function SectionHead({
 }) {
   return (
     <div className={cn('mb-1 flex items-end justify-between gap-3 border-b border-line pb-3', className)}>
-      <h2 className="text-[1.3rem] leading-none font-extrabold tracking-[-0.03em]">{label}</h2>
+      <h2 className="poster text-[2rem]">{label}</h2>
       {action}
     </div>
   )
 }
 
-/** A text action for a section head: a small pill on paper. */
+/** A text action for a section head: a compact button on paper. */
 export function HeadAction({ children, onClick }: { children: ReactNode; onClick: () => void }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className="inline-flex h-8 items-center gap-1.5 rounded-full border-[1.5px] border-ink px-3.5 text-[0.78rem] font-semibold active:opacity-60"
+      className="keycap inline-flex h-10 items-center gap-1.5 px-3.5 text-[0.78rem] font-semibold active:opacity-60"
     >
       {children}
     </button>

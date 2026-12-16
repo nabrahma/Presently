@@ -10,10 +10,11 @@ import {
   startOfWeek,
   subMonths
 } from 'date-fns'
-import { CalendarDays, CalendarOff, ChevronLeft, ChevronRight } from 'lucide-react'
+import { CalendarDays, CalendarOff, ChevronLeft, ChevronRight } from '../components/Icons'
+import { PencilArt } from '../components/Stationery'
 import { Empty } from '../components/Empty'
 import { Hero } from '../components/Hero'
-import { Paper } from '../components/Panel'
+import { Paper, StatRow } from '../components/Panel'
 import { Sheet } from '../components/Sheet'
 import { Stamp } from '../components/Stamp'
 import { StatusControl } from '../components/StatusControl'
@@ -124,6 +125,22 @@ export function Calendar() {
     )
   }
 
+  const { totals, bySubject } = useMemo(() => {
+    const prefix = dateKey(month).slice(0, 7)
+    const counts = { present: 0, absent: 0, cancelled: 0, holiday: 0 }
+    const bySubject = new Map<string, { attended: number; held: number }>()
+    for (const record of records) {
+      if (!record.recordDate.startsWith(prefix)) continue
+      counts[record.status]++
+      if (record.status !== 'present' && record.status !== 'absent') continue
+      const row = bySubject.get(record.subjectId) ?? { attended: 0, held: 0 }
+      row.held++
+      if (record.status === 'present') row.attended++
+      bySubject.set(record.subjectId, row)
+    }
+    return { totals: counts, bySubject }
+  }, [records, month])
+
   const atCurrentMonth = isSameMonth(month, keyToDate(today))
 
   return (
@@ -131,151 +148,195 @@ export function Calendar() {
       <div className="px-2 md:px-0">
         <Hero
           title="Calendar"
-          lines={[{ text: 'Fill in', light: true }, { text: 'the gaps' }]}
-          eyebrow="Backfill any day"
-          aside={<Stamp text="Calendar" tone="violet" size={92} icon={<CalendarDays size={20} strokeWidth={2} />} />}
-          action={
-            atCurrentMonth ? null : (
-              <button
-                type="button"
-                onClick={() => setMonth(startOfMonth(keyToDate(today)))}
-                className="inline-flex h-9 items-center rounded-full border-[1.5px] border-snow/70 px-4 text-[0.82rem] font-semibold text-snow active:opacity-60"
-              >
-                Today
-              </button>
-            )
+          eyebrow="Select a day to edit"
+          aside={
+            <Stamp text="Calendar" tone="violet" size={92} icon={<CalendarDays size={20} />} />
           }
         />
       </div>
 
-      {/* The month never needs the whole width of a desktop; past a point the
-          cells just get larger without telling you anything more. */}
-      <Paper className="md:mx-auto md:max-w-[36rem]">
-        <div className="mb-5 flex items-center justify-between gap-3">
-          <h2 aria-live="polite" className="min-w-0 truncate text-[1.6rem] leading-none font-extrabold tracking-[-0.035em]">
-            {format(month, 'MMMM')}{' '}
-            <span className="font-light text-ink-muted italic">{format(month, 'yyyy')}</span>
-          </h2>
-          <div className="flex shrink-0 gap-2">
-            <button
-              type="button"
-              aria-label="Previous month"
-              onClick={() => setMonth((value) => subMonths(value, 1))}
-              className="grid h-10 w-10 place-items-center rounded-full bg-mist text-ink transition-colors hover:bg-ink hover:text-snow active:opacity-60"
+      <div className="grid items-start gap-3 lg:grid-cols-[1.35fr_1fr] lg:gap-4">
+        <Paper>
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
+            <h2
+              aria-live="polite"
+              className="poster min-w-0 text-[1.65rem] sm:text-[2.2rem]"
             >
-              <ChevronLeft size={18} strokeWidth={2.4} />
-            </button>
-            <button
-              type="button"
-              aria-label="Next month"
-              onClick={() => setMonth((value) => addMonths(value, 1))}
-              className="grid h-10 w-10 place-items-center rounded-full bg-mist text-ink transition-colors hover:bg-ink hover:text-snow active:opacity-60"
-            >
-              <ChevronRight size={18} strokeWidth={2.4} />
-            </button>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-7 border-b border-line pb-2" role="presentation">
-          {[1, 2, 3, 4, 5, 6, 0].map((weekday) => (
-            <span key={weekday} className="text-center text-[0.78rem] text-ink-faint italic">
-              {WEEKDAY_LABELS[weekday].slice(0, 2)}
-            </span>
-          ))}
-        </div>
-
-        <div className="mt-2 grid grid-cols-7">
-          {grid.map((day) => {
-            const key = dateKey(day)
-            const outside = !isSameMonth(day, month)
-            const future = key > today
-            const isToday = key === today
-            const mark = marks.get(key) ?? 'none'
-            const status = dayStatus(terms, key)
-            // Breaks and days outside a term are faded and struck through:
-            // nothing is expected of them, and they must not look like the
-            // days of another month, which are only faded.
-            const off = !hasClasses(status)
-            const reason = off ? offReason(status) : null
-
-            return (
+              {format(month, 'MMMM')}{' '}
+              <span className="text-ink-muted">{format(month, 'yyyy')}</span>
+            </h2>
+            <div className="ml-auto flex shrink-0 gap-2">
+              {!atCurrentMonth && (
+                <button
+                  type="button"
+                  onClick={() => setMonth(startOfMonth(keyToDate(today)))}
+                  className="h-10 bg-ink px-3 text-sm font-semibold text-snow"
+                >
+                  Today
+                </button>
+              )}
               <button
-                key={key}
                 type="button"
-                disabled={future}
-                onClick={() => setSelected(key)}
-                aria-label={`${format(day, 'EEEE d MMMM yyyy')}${reason ? `, ${reason}` : ''}${
-                  future ? ', in the future' : mark === 'none' ? ', nothing recorded' : ', has records'
-                }`}
-                aria-current={isToday ? 'date' : undefined}
-                className={cn(
-                  'relative grid aspect-square place-items-center text-[0.95rem] font-semibold tabular-nums md:text-[1.02rem]',
-                  future ? 'text-ink-faint/45' : 'active:opacity-60',
-                  outside && !future && 'text-ink-faint'
-                )}
+                aria-label="Previous month"
+                onClick={() => setMonth((value) => subMonths(value, 1))}
+                className="keycap grid h-10 w-10 place-items-center bg-paper text-ink transition-colors hover:bg-ink hover:text-snow active:opacity-60"
               >
-                <span
+                <ChevronLeft size={18} />
+              </button>
+              <button
+                type="button"
+                aria-label="Next month"
+                onClick={() => setMonth((value) => addMonths(value, 1))}
+                className="keycap grid h-10 w-10 place-items-center bg-paper text-ink transition-colors hover:bg-ink hover:text-snow active:opacity-60"
+              >
+                <ChevronRight size={18} />
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-7 border-b border-line pb-2" role="presentation">
+            {[1, 2, 3, 4, 5, 6, 0].map((weekday) => (
+              <span key={weekday} className="text-center text-[0.8rem] font-semibold text-ink-muted">
+                {WEEKDAY_LABELS[weekday].slice(0, 2)}
+              </span>
+            ))}
+          </div>
+
+          <div key={month.getTime()} className="month-cells mt-2 grid grid-cols-7 gap-px bg-line">
+            {grid.map((day) => {
+              const key = dateKey(day)
+              const outside = !isSameMonth(day, month)
+              const future = key > today
+              const isToday = key === today
+              const mark = marks.get(key) ?? 'none'
+              const status = dayStatus(terms, key)
+              // Breaks and days outside a term are faded and struck through:
+              // nothing is expected of them, and they must not look like the
+              // days of another month, which are only faded.
+              const off = !hasClasses(status)
+              const reason = off ? offReason(status) : null
+
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  disabled={future}
+                  onClick={() => setSelected(key)}
+                  aria-label={`${format(day, 'EEEE d MMMM yyyy')}${reason ? `, ${reason}` : ''}${
+                    future ?', in the future' : mark === 'none' ?', nothing recorded' :', has records'
+                  }`}
+                  aria-current={isToday ? 'date' : undefined}
                   className={cn(
-                    'grid h-9 w-9 place-items-center rounded-full md:h-11 md:w-11',
-                    isToday && 'bg-ink text-snow',
-                    !isToday && !outside && !future && (off ? 'text-ink-faint' : 'text-ink'),
-                    off && !isToday && !future && 'font-normal line-through decoration-ink-faint/70',
-                    // With a pointer, days invite a click.
-                    !isToday && !future && 'md:transition-colors md:hover:bg-mist'
+                    'relative grid min-w-0 h-11 place-items-center bg-paper sm:h-15 md:h-16 text-[0.95rem] font-semibold tabular-nums md:text-[1.02rem]',
+                    future ? 'text-ink-faint/65' : 'active:opacity-60',
+                    outside && !future && 'text-ink-faint'
                   )}
                 >
-                  {format(day, 'd')}
-                </span>
-                {mark !== 'none' ? (
                   <span
-                    aria-hidden
                     className={cn(
-                      'absolute bottom-0.5 h-1.5 w-1.5 rounded-full md:bottom-1',
-                      mark === 'absent' && 'bg-coral',
-                      mark === 'present' && 'bg-lime',
-                      mark === 'off' && 'bg-ink-faint'
+                      'grid h-9 w-full max-w-9 place-items-center md:h-11 md:max-w-11',
+                      isToday && 'bg-ink text-lime',
+                      !isToday && !outside && mark === 'absent' && 'bg-coral-wash',
+                      !isToday && !outside && mark === 'present' && 'bg-lime-wash',
+                      !isToday && !outside && !future && (off ? 'text-ink-faint' : 'text-ink'),
+                      off && !isToday && !future && 'font-normal line-through decoration-ink-faint/70',
+                      // With a pointer, days invite a click.
+                      !isToday && !future && 'md:transition-colors md:hover:bg-mist'
                     )}
-                  />
-                ) : null}
-              </button>
-            )
-          })}
-        </div>
+                  >
+                    {format(day, 'd')}
+                  </span>
+                  {mark !== 'none' ? (
+                    <span
+                      aria-hidden
+                      className={cn(
+                        'absolute bottom-0.5 h-1.5 w-1.5 md:bottom-1',
+                        mark === 'absent' && 'bg-coral-deep',
+                        mark === 'present' && 'bg-lime-deep',
+                        mark === 'off' && 'bg-ink-faint'
+                      )}
+                    />
+                  ) : null}
+                </button>
+              )
+            })}
+          </div>
 
-        <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-2 border-t border-line pt-4">
-          {(
-            [
-              ['bg-lime', 'Attended'],
-              ['bg-coral', 'Missed'],
-              ['bg-ink-faint', 'Off']
-            ] as const
-          ).map(([color, text]) => (
-            <li key={text} className="flex items-center gap-2 text-[0.8rem] text-ink-muted italic">
-              <span aria-hidden className={cn('h-2 w-2 rounded-full', color)} />
-              {text}
-            </li>
-          ))}
-          {terms.length > 0 ? (
-            <li className="flex items-center gap-2 text-[0.8rem] text-ink-muted italic">
-              <span aria-hidden className="text-ink-faint not-italic line-through">7</span>
-              No classes
-            </li>
-          ) : null}
-        </ul>
-      </Paper>
+          <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-2 border-t border-line pt-4">
+            {(
+              [
+                ['bg-lime-deep', 'Attended'],
+                ['bg-coral-deep', 'Missed'],
+                ['bg-ink-faint', 'Off']
+              ] as const
+            ).map(([color, text]) => (
+              <li key={text} className="flex items-center gap-2 text-[0.8rem] text-ink-muted">
+                <span aria-hidden className={cn('h-2 w-2', color)} />
+                {text}
+              </li>
+            ))}
+            {terms.length > 0 ? (
+              <li className="flex items-center gap-2 text-[0.8rem] text-ink-muted">
+                <span aria-hidden className="text-ink-faint line-through">
+                  7
+                </span>
+                No classes
+              </li>
+            ) : null}
+          </ul>
+        </Paper>
+        <aside className="overview min-w-0 pixel-panel bg-violet p-5 text-ink md:p-7">
+          <div className="flex items-center justify-between">
+            <h2 className="poster text-3xl md:text-[2.6rem]">
+              {format(month, 'MMMM')}
+              <br />
+              recap
+            </h2>
+            <PencilArt className="w-20 md:w-28" />
+          </div>
+          <StatRow
+            className="mt-6"
+            items={[
+              { label: 'Present', value: String(totals.present) },
+              { label: 'Absent', value: String(totals.absent) },
+              { label: 'Off', value: String(totals.cancelled + totals.holiday) }
+            ]}
+          />
+          {bySubject.size > 0 && (
+            <div className="mt-5 border-t border-ink/30 pt-4">
+              <h3 className="mb-2 text-sm font-semibold text-ink-muted">Classes attended by subject</h3>
+              {subjects.map((subject) => {
+                const row = bySubject.get(subject.id)
+                if (!row) return null
+                return (
+                  <div className="flex items-center gap-2 py-1.5 text-sm font-bold" key={subject.id}>
+                    <span className="size-2.5 shrink-0 " style={{ backgroundColor: subject.color }} />
+                    <span className="truncate">{subject.name}</span>
+                    <span className="ml-auto shrink-0 tabular-nums">
+                      {row.attended} / {row.held}
+                    </span>
+                  </div>
+                )
+              })}
+            </div>
+          )}
+          <p className="mt-5 border-t border-ink/30 pt-4 text-sm font-medium">
+            Holidays and cancelled classes don’t affect attendance.
+          </p>
+        </aside>
+      </div>
 
       <Sheet
         open={selected !== null}
         onClose={() => setSelected(null)}
         title={selected ? format(keyToDate(selected), 'EEEE d MMMM') : ''}
         description={
-          [selected === today ? 'Today' : null, selectedReason].filter(Boolean).join(' · ') ||
-          undefined
+          [selected === today ? 'Today' : null, selectedReason].filter(Boolean).join(' · ') || undefined
         }
       >
         {selectedSessions.length === 0 && !showTimetable ? (
           <Empty
-            icon={<CalendarOff size={18} strokeWidth={2} />}
+            icon={<CalendarOff size={18} />}
             title="No classes expected"
             text={
               selectedHasTimetable
@@ -292,7 +353,7 @@ export function Calendar() {
           />
         ) : selectedSessions.length === 0 ? (
           <Empty
-            icon={<CalendarOff size={18} strokeWidth={2} />}
+            icon={<CalendarOff size={18} />}
             title="Nothing scheduled"
             text="No subject meets on this day, so there is nothing to record."
           />
@@ -304,7 +365,7 @@ export function Calendar() {
               <button
                 type="button"
                 onClick={() => setRevealed(selected)}
-                className="mb-5 inline-flex h-9 items-center gap-1.5 rounded-full border-[1.5px] border-ink px-4 text-[0.82rem] font-semibold active:opacity-60"
+                className="mb-5 inline-flex h-9 items-center gap-1.5 border-2 border-ink px-4 text-[0.82rem] font-semibold active:opacity-60"
               >
                 Show full timetable
               </button>
@@ -325,13 +386,13 @@ export function Calendar() {
                   <div className="mb-3 flex items-center gap-2.5">
                     <span
                       aria-hidden
-                      className="h-2.5 w-2.5 shrink-0 rounded-full"
+                      className="h-2.5 w-2.5 shrink-0"
                       style={{ backgroundColor: slot.subject.color }}
                     />
                     <p className="min-w-0 flex-1 truncate text-[1rem] font-bold tracking-[-0.015em]">
                       {slot.subject.name}
                     </p>
-                    <span className="shrink-0 text-[0.8rem] text-ink-muted italic">
+                    <span className="shrink-0 text-[0.8rem] text-ink-muted">
                       {slot.sessionIndex > 1
                         ? `Session ${slot.sessionIndex}`
                         : SUBJECT_TYPE_LABELS[slot.subject.subjectType]}
@@ -339,7 +400,7 @@ export function Calendar() {
                   </div>
 
                   {slot.unscheduled ? (
-                    <p className="mb-2.5 text-[0.78rem] text-ink-faint italic">
+                    <p className="mb-2.5 text-[0.78rem] text-ink-faint">
                       Recorded before the timetable changed
                     </p>
                   ) : null}

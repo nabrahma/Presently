@@ -11,11 +11,11 @@ And exactly how many you need.
 
 <br />
 
-<img src="docs/screenshots/today.png" width="250" alt="Today: Thursday December 3 set large, the lowest subject, MA201 at 62.5% against an 80% target, the least spare of any subject at 2 classes, and today's class with its own margin." />
+<img src="docs/screenshots/today.png" width="250" alt="Today shows the daily check-in, classes needed to catch up and per-subject standings." />
 &nbsp;&nbsp;
-<img src="docs/screenshots/subjects.png" width="250" alt="Subjects: a card for each course with its attendance percentage, a sphere for every class marked, and a bar showing it against the target." />
+<img src="docs/screenshots/subjects.png" width="250" alt="Expandable subjects show attendance, course codes and classes to spare." />
 &nbsp;&nbsp;
-<img src="docs/screenshots/subject.png" width="250" alt="A subject in detail: Discrete Mathematics at 62.5%, 14 classes needed to get back to 80%, and a sphere for every class so far." />
+<img src="docs/screenshots/subject.png" width="250" alt="Discrete Mathematics needs 14 more classes to reach the 80% target." />
 
 </div>
 
@@ -39,9 +39,9 @@ No spreadsheet. No calculator. No guessing whether one more skip is the one that
 
 ## Three seconds a day.
 
-Open it, and today's classes are already waiting. Tap **P**, **A**, **C** or **H** for Present, Absent, Cancelled or Holiday. Or mark the whole day at once with **All present**.
+Open it, and today's classes are already waiting. Tap **Present**, **Absent**, **Cancelled** or **Holiday**. Use **All present** to mark the remaining classes.
 
-Each class shows its own subject's margin right beside it, so "can I skip this one?" has an answer before you decide. Above the list sits the subject closest to the line, never an average that hides it. Everything updates the moment you tap. Nothing to save, nothing to sync by hand.
+Each class shows its own subject's margin right beside it, so "can I skip this one?" has an answer before you decide. The overview shows which subject is closest to or furthest below its own target. Everything updates the moment you tap. Nothing to save, nothing to sync by hand.
 
 <br />
 
@@ -73,7 +73,9 @@ The calendar shows your whole term at a glance: a dot under every day, coloured 
 
 **Installs like an app.** Add it to your home screen. It opens full-screen, fast, with no browser chrome.
 
-**Every screen size.** A dock on your phone, a sidebar on a tablet, a two-column dashboard on a laptop.
+**Every screen size.** A bottom dock on phones, top navigation on tablets and a two-column dashboard on larger screens.
+
+<img src="docs/screenshots/desktop.png" width="960" alt="Desktop dashboard with daily attendance alongside subject standings." />
 
 **Your targets, your timetable.** Set a target for each subject, with a separate timetable for lectures, labs and tutorials. Archive a subject when the term ends.
 
@@ -212,10 +214,10 @@ The implementation is in [src/lib/attendanceMath.ts](src/lib/attendanceMath.ts).
 | --- | --- |
 | Application | React 19, TypeScript, Vite |
 | Styling | Tailwind CSS v4, with the palette defined once as CSS custom properties |
-| Type | Plus Jakarta Sans, upright and italic, self-hosted |
+| Type | Jersey 10 and Plus Jakarta Sans, self-hosted |
 | Motion | Motion, for transitions and the sliding dock indicator |
 | Sheets | Vaul, for drag-to-dismiss drawers |
-| Icons | Lucide |
+| Icons | Hand-drawn SVG on a 16 × 16 grid |
 | Auth and data | Supabase Auth, Postgres, Row Level Security |
 | Offline and install | Workbox via vite-plugin-pwa |
 | Hosting | Vercel |
@@ -243,7 +245,7 @@ supabase/migrations/   versioned database schema
 
 Presently is installed and opened for a few seconds a day, so it is built as an app rather than a page. The viewport is pinned and exactly one region scrolls. The header and navigation are a layout route that mounts once, so moving between tabs slides an indicator instead of repainting the chrome. The screens themselves swap instantly, as a native tab bar does, and every tab's code is fetched in the background after launch so even a first visit does not wait on the network. Safe areas are respected, and inputs are 16px so focusing one never zooms the layout.
 
-The look is a single committed one. Each screen opens on a black canvas with its title set large, a heavy word against a light italic one, and the figures that matter in a hairline-divided row beneath it. The working part of the screen sits on a white sheet that rises over the black, with its main action in a notch cut into the corner. On Today and on each subject, a rotating stamp names the state of things: lime when you are on track, coral when you need to catch up, violet when there is nothing to do. Every class you have marked is a small clay sphere, white for present and coral for absent, so a subject's history reads at a glance before any number does. There is no theme switcher, because there is no second theme to switch to.
+Headings use Jersey 10 on a charcoal canvas. Cream panels hold the forms and check-ins, lavender highlights summaries and peach flags subjects below target. The calendar mascot, pixel course codes and action icons are drawn in code with inline SVG. The app icons are rendered from `public/favicon.svg`.
 
 </details>
 
@@ -256,9 +258,9 @@ The phone layout is the baseline, and the wider layouts do not change it.
 
 | Width | Layout |
 | --- | --- |
-| under 768px | Phone. Bottom dock, one column, drag-to-dismiss sheets. |
-| 768px and up | The dock becomes a sidebar rail; subjects become a card grid. |
-| 1024px and up | Each subject splits into a sticky summary beside its history. |
+| under 768px | Bottom dock and a single column for daily check-ins. |
+| 768px and up | Navigation moves to the top of the screen. |
+| 1024px and up | Check-ins sit beside the overview. Subject details split into a sticky summary beside the history. |
 
 Two details depend on the *pointer* rather than the width, because that is what they are actually about:
 

@@ -10,13 +10,12 @@ import {
   ChevronRight,
   Coffee,
   GraduationCap,
-  Sparkles,
-  TrendingUp
-} from 'lucide-react'
+  TriangleAlert
+} from '../components/Icons'
+import { SubjectCode, abbreviation } from '../components/SubjectCode'
 import { Empty } from '../components/Empty'
-import { Hero } from '../components/Hero'
-import { DataRow, Paper, SectionHead, StatRow, TabButton } from '../components/Panel'
-import { Stamp, type StampTone } from '../components/Stamp'
+import { CalendarRunner, Underline } from '../components/Artwork'
+import { DataRow, StatRow, TabButton } from '../components/Panel'
 import { StatusControl } from '../components/StatusControl'
 import { attendanceStats, standings, type AttendanceStats } from '../lib/attendanceMath'
 import { formatDayMonth, formatWeekday, keyToDate, shiftKey } from '../lib/date'
@@ -96,26 +95,191 @@ export function Today() {
   const day = keyToDate(date)
   const weekday = formatWeekday(day)
   const dayMonth = formatDayMonth(day)
-  const stamp = dayStamp(status, below.length, Boolean(lowest))
   const promptForDates = status.kind === 'unset' && active.length > 0
 
   return (
     <>
-      <div className="px-2 md:px-0">
-        <Hero
-          title={`${weekday} ${dayMonth}`}
-          lines={[{ text: weekday }, { text: dayMonth, light: true }]}
-          eyebrow={eyebrowFor(status, sessions.length)}
-          aside={<Stamp text={stamp.text} icon={stamp.icon} tone={stamp.tone} size={92} />}
-          max={4}
-        >
-          {/*
-            The subject closest to (or furthest below) its own target leads.
-            That one subject, not an average, decides whether someone is safe.
-          */}
+      <header className="@container flex items-center justify-between gap-2 px-2 pt-1 pb-2.5 md:px-0 md:pt-0 md:pb-5">
+        <div className="min-w-0">
+          <p className="mb-1 text-xs font-bold text-snow-muted md:mb-3 md:text-base">
+            {eyebrowFor(status, sessions.length)}
+          </p>
+          <h1
+            aria-label={`${weekday} ${dayMonth}`}
+            style={{ '--day-fit': `${166 / (weekday.length + dayMonth.length + 1)}cqi` } as React.CSSProperties}
+            className="poster text-[min(10.9cqi,4.6rem)] [overflow-wrap:anywhere] @4xl:text-[min(9.4cqi,var(--day-fit),6.5rem)]"
+          >
+            {weekday}
+            <span className="hidden @4xl:inline">, </span>
+            <span className="block text-violet @4xl:inline">
+              <span className="relative">
+                {dayMonth}
+                <Underline />
+              </span>
+            </span>
+          </h1>
+        </div>
+        <CalendarRunner className="w-[34%] max-w-40 shrink-0 @4xl:w-[21%] @4xl:max-w-[15rem]" />
+      </header>
+
+      <div className="today-layout grid grid-cols-1 items-start gap-2.5 md:grid-cols-[1.13fr_1fr] lg:grid-cols-[1.22fr_1fr] lg:gap-4">
+        <div className="min-w-0">
+          <section className="paper pixel-panel px-4 pt-2.5 pb-3.5 lg:px-6 lg:pt-4 lg:pb-5">
+            <div className="flex min-h-11 flex-wrap items-center justify-between gap-2 border-b border-line pb-2">
+              <h2 className="poster text-[clamp(1.5rem,7.4vw,2rem)]">Daily check-in</h2>
+              {unmarked.length > 0 && (
+                <TabButton label="Mark the rest present" onClick={markRest} wide>
+                  <CheckCheck size={17} />
+                  All present
+                </TabButton>
+              )}
+              {unmarked.length === 0 && sessions.length > 0 && (
+                <span className="check-complete chip bg-lime text-ink">
+                  <Check size={13} className="mr-1" />
+                  Complete
+                </span>
+              )}
+            </div>
+
+            {sessions.length === 0 && !teaching ? (
+              <div className="mt-4">
+                <NoClasses status={status} />
+              </div>
+            ) : sessions.length === 0 ? (
+              <div className="mt-4">
+                <Empty
+                  icon={<CalendarCheck size={18} />}
+                  title={active.length === 0 ? 'No subjects yet' : 'Nothing scheduled'}
+                  text={
+                    active.length === 0
+                      ? 'Add your subjects and the days they meet to start tracking.'
+                      : 'Enjoy your free day. Check the calendar to catch up on past classes.'
+                  }
+                  action={
+                    active.length === 0 ? (
+                      <Link to="/subjects" className="btn-primary">
+                        Add a subject
+                      </Link>
+                    ) : null
+                  }
+                />
+              </div>
+            ) : (
+              <div>
+                {sessions.map((slot) => {
+                  const record = marked.get(`${slot.subject.id}|${slot.sessionIndex}`)
+                  return (
+                    <div
+                      key={`${slot.subject.id}-${slot.sessionIndex}`}
+                      className="slot space-y-2 border-b border-line py-2.5 last:border-0 last:pb-0"
+                    >
+                      <Link
+                        to={`/subjects/${slot.subject.id}`}
+                        className="flex items-center gap-3 hover:opacity-70"
+                      >
+                        <span
+                          className="@container grid h-10 w-[3.65rem] shrink-0 place-items-center p-1.5 text-ink sm:w-[4.5rem]"
+                          style={{ backgroundColor: `color-mix(in srgb, ${slot.subject.color} 24%, white)` }}
+                        >
+                          <SubjectCode label={abbreviation(slot.subject)} />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-[.94rem] leading-tight font-extrabold tracking-tight [overflow-wrap:anywhere] md:text-lg">
+                            {slot.subject.name}
+                          </p>
+                          <p className="mt-0.5 text-[0.77rem] text-ink-muted [overflow-wrap:anywhere]">
+                            {slot.subject.code && <span className="sr-only">{slot.subject.code} · </span>}
+                            {SUBJECT_TYPE_LABELS[slot.subject.subjectType]}
+                            {slot.sessionIndex > 1 ? ` · S${slot.sessionIndex}` : ''}
+                            <MarginNote stats={statsFor.get(slot.subject.id)} />
+                          </p>
+                        </div>
+                        <ChevronRight size={19} className="shrink-0" />
+                      </Link>
+                      <StatusControl
+                        daily
+                        layoutId={`${slot.subject.id}-${slot.sessionIndex}`}
+                        value={record?.status}
+                        label={`${slot.subject.name} attendance`}
+                        onChange={(next) =>
+                          void setRecords([
+                            {
+                              subjectId: slot.subject.id,
+                              recordDate: date,
+                              sessionIndex: slot.sessionIndex,
+                              status: next
+                            }
+                          ])
+                        }
+                      />
+                    </div>
+                  )
+                })}
+              </div>
+            )}
+          </section>
+          {/* Without dates, every week on the timetable counts as a class week,
+            which is exactly how a finished semester kept filling this list. */}
+          {promptForDates ? (
+            <Link
+              to={ADD_TERM_PATH}
+              className="mt-4 flex items-center gap-3.5 pixel-card bg-violet-wash text-ink p-4 pr-3 active:opacity-70"
+            >
+              <span className="grid h-11 w-11 shrink-0 place-items-center bg-violet text-night">
+                <CalendarRange size={18} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[0.95rem] font-bold tracking-[-0.01em]">Add your semester dates</span>
+                <span className="mt-0.5 block text-[0.8rem] leading-snug text-ink-muted">
+                  So breaks and the end of term stop showing classes
+                </span>
+              </span>
+              <ChevronRight size={18} className="shrink-0 text-violet-deep" />
+            </Link>
+          ) : null}
+
+          {below.length > 0 ? (
+            <div className="mt-2.5 pixel-panel bg-[#ffbea7] px-4 py-3 text-ink md:px-6 md:py-4 lg:mt-4">
+              <h2 className="poster flex items-center gap-2 border-b border-ink/25 pb-2 text-[1.7rem]">
+                <TriangleAlert size={23} /> Needs attention
+              </h2>
+              {below.map(({ item: subject, stats }) => (
+                <Link key={subject.id} to={`/subjects/${subject.id}`} className="block">
+                  <DataRow className="pt-2 pb-0 hover:opacity-70">
+                    <span aria-hidden className="h-10 w-1.5 shrink-0" style={{ backgroundColor: subject.color }} />
+                    <div className="min-w-0 flex-1">
+                      <p className="[overflow-wrap:anywhere] text-[.96rem] font-extrabold tracking-[-0.025em]">
+                        {subject.name}
+                      </p>
+                      <p className="mt-1 text-[0.8rem] font-semibold text-ink">
+                        {stats.comeback === null
+                          ? `${subject.targetPercentage}% unreachable`
+                          : `Attend the next ${stats.comeback} ${stats.comeback === 1 ? 'class' : 'classes'}`}
+                      </p>
+                    </div>
+                    <span className="figure text-[1.9rem] text-ink">
+                      {stats.percentage}
+                      <span className="text-[0.72em] font-normal">%</span>
+                    </span>
+                    <ArrowUpRight size={18} className="shrink-0 text-ink" />
+                  </DataRow>
+                </Link>
+              ))}
+            </div>
+          ) : null}
+        </div>
+
+        <aside className="overview min-w-0 pixel-panel bg-violet px-4 py-3 text-ink lg:p-6">
+          <Link
+            to="/subjects"
+            aria-label="At a glance, view standings"
+            className="group flex items-center justify-between"
+          >
+            <h2 className="poster text-[clamp(1.7rem,7.4vw,2.25rem)]">At a glance</h2>
+            <ArrowUpRight className="size-9 border-2 border-ink p-1.5 group-hover:bg-ink group-hover:text-violet" />
+          </Link>
           <StatRow
-            surface="night"
-            className="mt-7"
+            className="mt-1.5 pt-2 md:mt-4 md:pt-3"
             items={[
               lowest
                 ? {
@@ -123,7 +287,7 @@ export function Today() {
                     value: lowest.stats.percentage === null ? '––' : String(lowest.stats.percentage),
                     suffix: '%',
                     note: `${lowest.stats.present}/${lowest.stats.total} · target ${lowest.target}%`,
-                    tone: lowest.stats.bunkable === null ? 'bad' : 'default'
+                    tone: 'default'
                   }
                 : { label: 'Lowest subject', value: '––', note: 'No classes yet', tone: 'muted' },
               {
@@ -135,160 +299,55 @@ export function Today() {
                   : lowest
                     ? 'None on target'
                     : 'No classes yet',
-                tone: leastSpare && leastSpare.stats.bunkable ? 'good' : 'muted'
+                tone: 'default'
               },
               {
                 label: 'Below target',
                 value: String(below.length),
                 suffix: below.length === 1 ? 'subject' : 'subjects',
-                tone: below.length > 0 ? 'bad' : 'muted'
+                tone: 'default'
               }
             ]}
           />
-        </Hero>
-      </div>
 
-      <Paper
-        tab={
-          unmarked.length > 0 ? (
-            <TabButton label="Mark the rest present" onClick={markRest} wide>
-              <CheckCheck size={16} strokeWidth={2.4} />
-              All present
-            </TabButton>
-          ) : undefined
-        }
-      >
-        {/* Without dates, every week on the timetable counts as a class week,
-            which is exactly how a finished semester kept filling this list. */}
-        {promptForDates ? (
-          <Link
-            to={ADD_TERM_PATH}
-            className="mb-6 flex items-center gap-3.5 rounded-card bg-violet-wash p-4 pr-3 active:opacity-70"
-          >
-            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-violet text-night">
-              <CalendarRange size={18} strokeWidth={2} />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-[0.95rem] font-bold tracking-[-0.01em]">Add your semester dates</span>
-              <span className="mt-0.5 block text-[0.8rem] leading-snug text-ink-muted italic">
-                So breaks and the end of term stop showing classes
-              </span>
-            </span>
-            <ChevronRight size={18} className="shrink-0 text-violet-deep" />
-          </Link>
-        ) : null}
-
-        <SectionHead
-          className={unmarked.length > 0 ? 'pr-36' : undefined}
-          label={`Today · ${sessions.length} ${sessions.length === 1 ? 'class' : 'classes'}`}
-          action={
-            unmarked.length === 0 && sessions.length > 0 ? (
-              <span className="chip bg-lime-wash text-lime-deep">
-                <Check size={12} strokeWidth={3} className="mr-1" />
-                Complete
-              </span>
-            ) : null
-          }
-        />
-
-        {sessions.length === 0 && !teaching ? (
-          <div className="mt-4">
-            <NoClasses status={status} />
-          </div>
-        ) : sessions.length === 0 ? (
-          <div className="mt-4">
-            <Empty
-              icon={<CalendarCheck size={18} strokeWidth={2} />}
-              title={active.length === 0 ? 'No subjects yet' : 'Nothing scheduled'}
-              text={
-                active.length === 0
-                  ? 'Add your subjects and the days they meet to start tracking.'
-                  : 'A clear day. Anything unexpected can be added from the calendar.'
-              }
-              action={
-                active.length === 0 ? (
-                  <Link to="/subjects" className="btn-primary">
-                    Add a subject
+          {lowest && (
+            <div className="mt-1 border-t border-ink/30 md:mt-4 md:space-y-3 md:pt-4">
+              {active.map((subject) => {
+                const stats = statsFor.get(subject.id)
+                const percentage = stats?.percentage ?? null
+                return (
+                  <Link
+                    key={subject.id}
+                    to={`/subjects/${subject.id}`}
+                    className="group relative grid min-h-11 items-center md:block"
+                    title={`${subject.name} · target ${subject.targetPercentage}%`}
+                  >
+                    <div className="flex items-center justify-between gap-2 md:mb-2 md:items-baseline">
+                      <span className="w-[25%] truncate text-[.8rem] font-bold group-hover:underline md:w-auto md:text-sm">
+                        {subject.code || subject.name}
+                      </span>
+                      <span className="ml-auto shrink-0 text-[.68rem] font-semibold text-ink-muted md:text-xs">
+                        Target {subject.targetPercentage}%
+                      </span>
+                      <span className="figure w-14 shrink-0 text-right text-[1.4rem] md:w-auto md:text-[1.6rem]">
+                        {percentage === null ? '—' : `${percentage}%`}
+                      </span>
+                    </div>
+                    <div className="absolute left-[26%] right-[8.65rem] h-2 bg-night/15 md:relative md:inset-auto">
+                      <div className="bar-fill h-full bg-ink" style={{ width: `${percentage ?? 0}%` }} />
+                      <span
+                        aria-hidden
+                        className="absolute -top-1 h-4 w-0.5 bg-white"
+                        style={{ left: `${subject.targetPercentage}%` }}
+                      />
+                    </div>
                   </Link>
-                ) : null
-              }
-            />
-          </div>
-        ) : (
-          <div>
-            {sessions.map((slot) => {
-              const record = marked.get(`${slot.subject.id}|${slot.sessionIndex}`)
-              return (
-                <DataRow key={`${slot.subject.id}-${slot.sessionIndex}`} className="py-4">
-                  <span
-                    aria-hidden
-                    className="h-10 w-1.5 shrink-0 rounded-full"
-                    style={{ backgroundColor: slot.subject.color }}
-                  />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-[1.05rem] font-extrabold tracking-[-0.025em]">
-                      {slot.subject.code || slot.subject.name}
-                    </p>
-                    <p className="mt-1 truncate text-[0.8rem] text-ink-muted italic">
-                      {SUBJECT_TYPE_LABELS[slot.subject.subjectType]}
-                      {slot.sessionIndex > 1 ? ` · S${slot.sessionIndex}` : ''}
-                      <MarginNote stats={statsFor.get(slot.subject.id)} />
-                    </p>
-                  </div>
-                  <StatusControl
-                    compact
-                    layoutId={`${slot.subject.id}-${slot.sessionIndex}`}
-                    value={record?.status}
-                    label={`${slot.subject.name} attendance`}
-                    onChange={(next) =>
-                      void setRecords([
-                        {
-                          subjectId: slot.subject.id,
-                          recordDate: date,
-                          sessionIndex: slot.sessionIndex,
-                          status: next
-                        }
-                      ])
-                    }
-                  />
-                </DataRow>
-              )
-            })}
-          </div>
-        )}
-
-        {below.length > 0 ? (
-          <div className="mt-9">
-            <SectionHead label="Needs attention" />
-            {below.map(({ item: subject, stats }) => (
-              <Link key={subject.id} to={`/subjects/${subject.id}`} className="block">
-                <DataRow className="hover-row rounded-2xl md:px-2">
-                  <span
-                    aria-hidden
-                    className="h-10 w-1.5 shrink-0 rounded-full"
-                    style={{ backgroundColor: subject.color }}
-                  />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-[1.02rem] font-extrabold tracking-[-0.025em]">
-                      {subject.code || subject.name}
-                    </p>
-                    <p className="mt-1 text-[0.8rem] font-semibold text-coral-deep">
-                      {stats.comeback === null
-                        ? `${subject.targetPercentage}% unreachable`
-                        : `Attend next ${stats.comeback}`}
-                    </p>
-                  </div>
-                  <span className="figure text-[1.5rem] text-coral-deep">
-                    {stats.percentage}
-                    <span className="text-[0.5em] font-normal italic">%</span>
-                  </span>
-                  <ArrowUpRight size={18} className="shrink-0 text-ink-faint" />
-                </DataRow>
-              </Link>
-            ))}
-          </div>
-        ) : null}
-      </Paper>
+                )
+              })}
+            </div>
+          )}
+        </aside>
+      </div>
     </>
   )
 }
@@ -302,24 +361,6 @@ function eyebrowFor(status: DayStatus, count: number): string {
   return count === 0 ? 'Nothing scheduled' : `${count} ${count === 1 ? 'class' : 'classes'} today`
 }
 
-/** The stamp that sums up the day: on target, catching up, or a day off. */
-function dayStamp(
-  status: DayStatus,
-  belowCount: number,
-  hasData: boolean
-): { text: string; tone: StampTone; icon: ReactNode } {
-  const size = 20
-  if (status.kind === 'break') return { text: 'Break', tone: 'violet', icon: <Coffee size={size} strokeWidth={2} /> }
-  if (!hasClasses(status)) {
-    return { text: 'Off term', tone: 'violet', icon: <GraduationCap size={size} strokeWidth={2} /> }
-  }
-  if (!hasData) return { text: 'Presently', tone: 'violet', icon: <Sparkles size={size} strokeWidth={2} /> }
-  if (belowCount > 0) {
-    return { text: 'Catch up', tone: 'coral', icon: <TrendingUp size={size} strokeWidth={2.2} /> }
-  }
-  return { text: 'On target', tone: 'lime', icon: <Check size={size} strokeWidth={2.6} /> }
-}
-
 /** e.g. "Thursday 31 December", in the device's own date style. */
 const longDay = (key: string) => `${formatWeekday(keyToDate(key))} ${formatDayMonth(keyToDate(key))}`
 
@@ -328,7 +369,7 @@ const longDay = (key: string) => `${formatWeekday(keyToDate(key))} ${formatDayMo
  * they come back, instead of an empty list that looks like a fault.
  */
 function NoClasses({ status }: { status: DayStatus }) {
-  let icon: ReactNode = <CalendarCheck size={18} strokeWidth={2} />
+  let icon: ReactNode = <CalendarCheck size={18} />
   let title = 'No classes today'
   let text = ''
   let action: ReactNode = null
@@ -336,7 +377,7 @@ function NoClasses({ status }: { status: DayStatus }) {
   switch (status.kind) {
     case 'break': {
       const resume = shiftKey(status.pause.end, 1)
-      icon = <Coffee size={18} strokeWidth={2} />
+      icon = <Coffee size={18} />
       title = status.pause.label
       text =
         resume <= status.term.end
@@ -346,7 +387,7 @@ function NoClasses({ status }: { status: DayStatus }) {
       break
     }
     case 'after':
-      icon = <GraduationCap size={18} strokeWidth={2} />
+      icon = <GraduationCap size={18} />
       title = 'Semester over'
       text = `${termName(status.previous)} ended on ${longDay(status.previous.end)}. Add the next semester's dates when you have them.`
       action = (
@@ -356,12 +397,12 @@ function NoClasses({ status }: { status: DayStatus }) {
       )
       break
     case 'between':
-      icon = <GraduationCap size={18} strokeWidth={2} />
+      icon = <GraduationCap size={18} />
       title = 'Between semesters'
       text = `${termName(status.previous)} ended on ${longDay(status.previous.end)}. ${termName(status.next)} begins ${longDay(status.next.start)}.`
       break
     case 'before':
-      icon = <CalendarClock size={18} strokeWidth={2} />
+      icon = <CalendarClock size={18} />
       title = 'Semester not started'
       text = `${termName(status.next)} begins ${longDay(status.next.start)}.`
       break
@@ -379,14 +420,14 @@ function MarginNote({ stats }: { stats: AttendanceStats | undefined }) {
 
   if (stats.bunkable !== null) {
     return (
-      <span className={stats.bunkable > 0 ? 'font-semibold text-lime-deep not-italic' : undefined}>
+      <span className={stats.bunkable > 0 ? 'font-semibold text-lime-deep ' : undefined}>
         {` · ${stats.bunkable} spare`}
       </span>
     )
   }
 
   return (
-    <span className="font-semibold text-coral-deep not-italic">
+    <span className="font-semibold text-coral-deep">
       {stats.comeback === null ? ' · unreachable' : ` · attend next ${stats.comeback}`}
     </span>
   )

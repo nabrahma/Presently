@@ -36,9 +36,9 @@ export function Meter({
   const filled = Math.max(0, Math.min(100, percentage ?? 0))
 
   return (
-    <div className={cn('relative h-1.5 w-full rounded-full', surface === 'night' ? 'bg-night-line' : 'bg-mist')}>
+    <div className={cn('relative h-1.5 w-full', surface === 'night' ? 'bg-night-line' : 'bg-mist')}>
       <motion.div
-        className={cn('h-full rounded-full', FILL[zone])}
+        className={cn('h-full', FILL[zone])}
         initial={false}
         animate={{ width: `${filled}%` }}
         transition={{ duration: 0.6, ease: [0.32, 0.72, 0, 1] }}
@@ -46,7 +46,7 @@ export function Meter({
       <span
         aria-hidden
         className={cn(
-          'absolute -top-1.5 h-[18px] w-[2px] rounded-full',
+          'absolute -top-1.5 h-[18px] w-[2px]',
           surface === 'night' ? 'bg-snow' : 'bg-ink'
         )}
         style={{ left: `calc(${Math.min(100, Math.max(0, target))}% - 1px)` }}

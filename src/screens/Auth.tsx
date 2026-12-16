@@ -1,12 +1,26 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
-import { ArrowRight, Loader2, MailCheck, Rocket } from 'lucide-react'
+import {
+  ArrowRight,
+  ArrowUpRight,
+  CalendarDays,
+  CheckCheck,
+  Eye,
+  EyeOff,
+  KeyRound,
+  Layers,
+  Loader2,
+  Mail,
+  MailCheck,
+  Play
+} from '../components/Icons'
 import { Booting } from '../components/Booting'
-import { Hero, LoopArrow } from '../components/Hero'
+import { CalendarRunner, Smile, Underline } from '../components/Artwork'
+import { Sheet } from '../components/Sheet'
+import './Auth.css'
 import { Paper } from '../components/Panel'
 import { Wordmark } from '../components/Shell'
 import { Stamp } from '../components/Stamp'
-import { cn } from '../lib/cn'
 import { useStore } from '../lib/store'
 import { describeError, supabase } from '../lib/supabaseClient'
 
@@ -23,6 +37,7 @@ export function Auth() {
   const [method, setMethod] = useState<Method>('link')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [visible, setVisible] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [sentTo, setSentTo] = useState('')
@@ -115,15 +130,14 @@ export function Auth() {
     return (
       <Frame>
         <Paper>
-          <div className="grid h-14 w-14 place-items-center rounded-full bg-lime text-night">
-            <MailCheck size={22} strokeWidth={2} />
+          <div className="grid h-14 w-14 place-items-center bg-lime text-night">
+            <MailCheck size={22} />
           </div>
-          <h1 className="display mt-6 text-[2.3rem]">
-            Check your <span className="display-light">inbox</span>
-          </h1>
+          <h2 className="poster mt-6 text-[2.3rem]">Check your inbox</h2>
           <p className="mt-4 text-[0.95rem] leading-relaxed text-ink-muted">
-            A sign-in link is on its way to <span className="font-bold text-ink">{sentTo}</span>. Open it
-            in this browser to continue.
+            {method === 'link' ? 'A sign-in link' : 'A confirmation link'} is on its way to{' '}
+            <span className="font-bold text-ink [overflow-wrap:anywhere]">{sentTo}</span>. Open it in this browser
+            to continue.
           </p>
           <button
             type="button"
@@ -143,67 +157,34 @@ export function Auth() {
 
   return (
     <Frame>
-      <div className="relative px-2">
-        <div className="mb-8">
-          <Wordmark size="lg" />
-        </div>
-        <Hero
-          title="Know what you can miss"
-          lines={[{ text: 'Know what' }, { text: 'you can', light: true }, { text: 'miss.' }]}
-          max={4.6}
-        >
-          <p className="mt-5 max-w-[13rem] text-[0.95rem] leading-relaxed text-snow-muted">
-            Attendance, without the mental arithmetic. Mark what happened; Presently does the rest.
-          </p>
-        </Hero>
-        <LoopArrow className="pointer-events-none absolute right-12 bottom-6 h-32 w-20 text-snow" />
-        <Stamp
-          text="Start"
-          tone="violet"
-          size={92}
-          icon={<Rocket size={20} strokeWidth={2} />}
-          className="absolute right-1 -bottom-10 z-20"
-        />
-      </div>
-
-      <Paper bodyClassName="pt-14">
+      <section className="paper auth-card">
+        <Stamp text="Attendance" size={110} icon={<Smile />} className="auth-stamp" />
         {cloud ? (
           <>
-            <div role="tablist" aria-label="Account action" className="flex items-center">
-              {(
-                [
-                  ['signIn', 'Sign in'],
-                  ['signUp', 'Create account']
-                ] as const
-              ).map(([key, label], index) => (
-                <button
-                  key={key}
-                  role="tab"
-                  type="button"
-                  aria-selected={mode === key}
-                  onClick={() => {
-                    setMode(key)
-                    setError('')
-                  }}
-                  className={cn(
-                    'text-[1.05rem] font-semibold transition-colors',
-                    index > 0 && 'ml-4 border-l border-line pl-4',
-                    mode === key ? 'text-violet-deep italic' : 'text-ink hover:text-ink-muted'
-                  )}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
+            <h2 className="poster">{mode === 'signIn' ? 'Sign in' : 'Sign up'}</h2>
+            <p className="auth-switch">
+              {mode === 'signIn' ? 'New here?' : 'Already have an account?'}{' '}
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  setMode(mode === 'signIn' ? 'signUp' : 'signIn')
+                  setError('')
+                }}
+              >
+                {mode === 'signIn' ? 'Create account' : 'Sign in'}
+              </button>
+            </p>
 
-            <form onSubmit={submit} noValidate className="mt-6 space-y-5">
-              <div>
+            <form onSubmit={submit} noValidate className="space-y-4">
+              <div className="relative">
+                <Mail className="pointer-events-none absolute bottom-[1.12rem] left-5 text-ink-muted" size={19} />
                 <label className="field-label" htmlFor="auth-email">
-                  Email
+                  Email address
                 </label>
                 <input
                   id="auth-email"
-                  className="field"
+                  className="field pl-13"
                   type="email"
                   inputMode="email"
                   autoComplete="email"
@@ -220,14 +201,22 @@ export function Auth() {
               </div>
 
               {method === 'password' ? (
-                <div>
+                <div className="relative">
+                  <button
+                    type="button"
+                    aria-label={visible ? 'Hide password' : 'Show password'}
+                    onClick={() => setVisible(!visible)}
+                    className="absolute right-1 bottom-1 grid size-12 place-items-center text-ink-muted"
+                  >
+                    {visible ? <EyeOff size={19} /> : <Eye size={19} />}
+                  </button>
                   <label className="field-label" htmlFor="auth-password">
                     Password
                   </label>
                   <input
                     id="auth-password"
-                    className="field"
-                    type="password"
+                    className="field pr-14"
+                    type={visible ? 'text' : 'password'}
                     minLength={6}
                     autoComplete={mode === 'signUp' ? 'new-password' : 'current-password'}
                     required
@@ -244,7 +233,7 @@ export function Auth() {
               {error ? (
                 <p
                   role="alert"
-                  className="rounded-2xl bg-coral-wash px-4 py-3 text-[0.86rem] font-semibold text-coral-deep"
+                  className="bg-coral-wash px-4 py-3 text-[0.86rem] font-semibold text-coral-deep"
                 >
                   {error}
                 </p>
@@ -252,11 +241,11 @@ export function Auth() {
 
               <button type="submit" className="btn-primary w-full" disabled={busy}>
                 {busy ? (
-                  <Loader2 size={16} className="motion-safe:animate-spin" />
+                  <Loader2 size={16} className="motion-safe:animate-[spin_1s_steps(8)_infinite]" />
                 ) : (
                   <>
-                    {method === 'link' ? 'Send link' : mode === 'signUp' ? 'Create account' : 'Sign in'}
-                    <ArrowRight size={16} strokeWidth={2.4} />
+                    {method === 'link' ? 'Send email link' : mode === 'signUp' ? 'Create account' : 'Sign in'}
+                    <ArrowRight size={20} />
                   </>
                 )}
               </button>
@@ -264,58 +253,109 @@ export function Auth() {
 
             <button
               type="button"
-              className="mx-auto mt-4 block text-[0.88rem] font-semibold text-ink-muted underline-offset-4 hover:underline active:opacity-60"
+              disabled={busy}
+              className="mx-auto mt-2 flex h-11 items-center gap-2 text-sm font-bold underline-offset-4 hover:underline"
               onClick={() => {
+                setVisible(false)
                 setMethod(method === 'link' ? 'password' : 'link')
                 setError('')
               }}
             >
+              {method === 'link' ? <KeyRound size={16} /> : <Mail size={16} />}
               {method === 'link' ? 'Use a password' : 'Email me a link'}
             </button>
           </>
         ) : (
-          <p className="rounded-2xl bg-mist px-4 py-4 text-[0.9rem] leading-relaxed text-ink-muted">
-            No Supabase credentials in this build, so accounts and sync are off. Everything else works
-            and stays on this device.
+          <p className="bg-mist px-4 py-4 text-[0.9rem] leading-relaxed text-ink-muted">
+            No Supabase credentials in this build, so accounts and sync are off. Everything else works and stays on
+            this device.
           </p>
         )}
 
-        <div className="my-7 flex items-center gap-3">
-          <span className="h-px flex-1 bg-line" />
-          <span className="text-[0.82rem] text-ink-faint italic">or</span>
-          <span className="h-px flex-1 bg-line" />
+        <div className="auth-divider" aria-hidden>
+          or
         </div>
-
         <button
           type="button"
-          className="btn-secondary w-full"
+          className="btn auth-demo"
+          disabled={busy}
           onClick={() => {
             startDemo()
             navigate('/', { replace: true })
           }}
         >
+          <Play size={16} fill="currentColor" />
           Explore sample data
         </button>
-
-        <p className="mt-7 text-center text-[0.82rem] text-ink-faint italic">Private to your account</p>
-      </Paper>
+      </section>
     </Frame>
   )
 }
 
-/** Auth sits outside the app shell, so it owns its own scroll region. */
 function Frame({ children }: { children: ReactNode }) {
+  const [explaining, setExplaining] = useState(false)
   return (
     <div className="scroll-region h-full">
-      <div
-        className="mx-auto flex min-h-full w-full max-w-[28rem] flex-col justify-center px-3"
-        style={{
-          paddingTop: 'max(1.5rem, env(safe-area-inset-top))',
-          paddingBottom: 'max(1rem, var(--safe-bottom))'
-        }}
-      >
-        {children}
+      <div className="auth-frame">
+        <header>
+          <Wordmark size="lg" />
+          <button type="button" className="btn-outline-light" onClick={() => setExplaining(true)}>
+            How it works <ArrowUpRight size={17} />
+          </button>
+        </header>
+        <main>
+          <div className="auth-poster">
+            <CalendarRunner className="auth-runner" />
+            <h1 className="poster">
+              Know what
+              <br />
+              <span className="text-violet">
+                you can{' '}
+                <span className="relative">
+                  miss.
+                  <Underline />
+                </span>
+              </span>
+            </h1>
+            <p>Track attendance, see how many classes you can skip, and stay on target in every subject.</p>
+          </div>
+          <div className="auth-panel">{children}</div>
+        </main>
       </div>
+      <Sheet open={explaining} onClose={() => setExplaining(false)} title="How it works">
+        <ol className="divide-y divide-line">
+          {[
+            {
+              icon: Layers,
+              title: 'Set up your subjects',
+              text: 'Choose your class days and an attendance target for each subject.'
+            },
+            {
+              icon: CheckCheck,
+              title: 'Mark your classes',
+              text: 'Mark each class present, absent, cancelled or a holiday. Only present and absent count.'
+            },
+            {
+              icon: CalendarDays,
+              title: 'Check your margin',
+              text: 'See how many classes you can miss or how many to attend in a row. Missed a check-in? Fill it in on the calendar.'
+            }
+          ].map(({ icon: Icon, title, text }) => (
+            <li key={title} className="flex items-start gap-4 py-5">
+              <span className="grid size-11 shrink-0 place-items-center bg-violet">
+                <Icon size={20} />
+              </span>
+              <div>
+                <h3 className="font-extrabold">{title}</h3>
+                <p className="mt-1 text-sm leading-relaxed text-ink-muted">{text}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+        <button type="button" className="btn-primary w-full" onClick={() => setExplaining(false)}>
+          Got it
+        </button>
+      </Sheet>
     </div>
   )
 }

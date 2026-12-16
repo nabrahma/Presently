@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from 'react'
+import { type ReactNode } from 'react'
 import { cn } from '../lib/cn'
 
 export type StampTone = 'lime' | 'violet' | 'coral' | 'amber' | 'snow'
@@ -11,62 +11,41 @@ const TONE: Record<StampTone, string> = {
   snow: 'bg-snow text-night'
 }
 
-/** The text runs on a circle of this radius in a 100-unit box. */
-const RADIUS = 37
-const CIRCUMFERENCE = 2 * Math.PI * RADIUS
-
-interface StampProps {
-  /** The word that runs around the rim, repeated to fill it. */
+/** Decorative label with a stepped outline and a checkered edge. */
+export function Stamp({
+  text,
+  icon,
+  tone = 'lime',
+  size = 104,
+  wideIcon = false,
+  className
+}: {
   text: string
-  /** Drawn inside the inner ring. */
   icon: ReactNode
   tone?: StampTone
-  /** Diameter in pixels. */
   size?: number
+  wideIcon?: boolean
   className?: string
-  /** Turns slowly unless the person prefers reduced motion. */
-  spin?: boolean
-}
-
-/**
- * A round stamp with its word running around the rim, like a seal pressed
- * onto the page.
- *
- * Purely decorative: it repeats something the screen already says in words.
- * Where one is a control, the button around it carries the name.
- */
-export function Stamp({ text, icon, tone = 'lime', size = 104, className, spin = true }: StampProps) {
-  // The path is referenced by id, and React's ids carry characters that are
-  // awkward inside a URL fragment.
-  const pathId = `stamp-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
-  const word = text.toUpperCase()
-
-  // Enough repeats to go round once at a readable size; textLength then
-  // spaces them evenly so the seam is invisible.
-  const repeats = Math.max(2, Math.round(CIRCUMFERENCE / ((word.length + 3) * 7.2)))
-  const ring = Array.from({ length: repeats }, () => `${word} · `).join('')
-
+}) {
   return (
     <div
       aria-hidden
-      className={cn('relative shrink-0 rounded-full', TONE[tone], className)}
+      className={cn('pixel-panel relative shrink-0 bg-night p-1', className)}
       style={{ width: size, height: size }}
     >
-      <svg viewBox="0 0 100 100" className={cn('absolute inset-0 h-full w-full', spin && 'stamp-spin')}>
-        <defs>
-          <path
-            id={pathId}
-            d={`M 50,50 m -${RADIUS},0 a ${RADIUS},${RADIUS} 0 1,1 ${RADIUS * 2},0 a ${RADIUS},${RADIUS} 0 1,1 -${RADIUS * 2},0`}
-          />
-        </defs>
-        <text fontSize="10" fontWeight="700" fill="currentColor" dominantBaseline="middle">
-          <textPath href={`#${pathId}`} textLength={CIRCUMFERENCE - 2} lengthAdjust="spacing">
-            {ring}
-          </textPath>
-        </text>
-      </svg>
-      <span className="absolute inset-[28%] grid place-items-center rounded-full border-[1.5px] border-current">
-        {icon}
+      <span className={cn('pixel-card flex size-full flex-col items-center justify-center gap-1', TONE[tone])}>
+        <span
+          className={cn(
+            'grid place-items-center [&>svg]:size-full',
+            wideIcon ? '@container h-[38%] w-[80%]' : 'w-[40%]'
+          )}
+        >
+          {icon}
+        </span>
+        <span className="font-poster uppercase leading-none" style={{ fontSize: size * 0.17 }}>
+          {text}
+        </span>
+        <span className="h-2 w-[70%] bg-[conic-gradient(currentColor_25%,transparent_0_50%,currentColor_0_75%,transparent_0)] bg-size-[8px_8px]" />
       </span>
     </div>
   )

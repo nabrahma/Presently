@@ -6,6 +6,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App'
+import { abbreviation } from '../components/SubjectCode'
 import { StoreProvider } from '../lib/store'
 import { todayKey } from '../lib/date'
 
@@ -112,6 +113,16 @@ describe('daily check-in', () => {
   })
 })
 
+describe('subject codes', () => {
+  it('keeps short codes and derives readable initials for long or missing codes', () => {
+    const name = 'Data Structures and Algorithms'
+    expect(abbreviation({ name })).toBe('DSA')
+    expect(abbreviation({ name, code: 'cs201' })).toBe('CS201')
+    expect(abbreviation({ name, code: 'CSE-SEMESTER-3' })).toBe('DSA')
+    expect(abbreviation({ name: 'Algorithms' })).toBe('ALG')
+  })
+})
+
 describe('subject validation', () => {
   it('refuses a name that is only whitespace', async () => {
     const user = userEvent.setup()
@@ -141,6 +152,24 @@ describe('subject validation', () => {
 })
 
 describe('calendar', () => {
+  it('counts only the selected month and updates the recap when a mark changes', async () => {
+    const user = await completeSetup(true)
+    await user.click(screen.getByRole('button', { name: 'Present' }))
+    await user.click(screen.getByRole('link', { name: 'Calendar' }))
+    await screen.findByRole('heading', { name: /recap/i })
+    const totals = () => Array.from(document.querySelectorAll('aside [data-stat]'), item => item.textContent)
+    expect(totals()).toEqual(['Present1', 'Absent0', 'Off0'])
+    expect(screen.getByText('1 / 1')).toBeTruthy()
+
+    await user.click(screen.getByRole('button', { name: 'Previous month' }))
+    expect(totals()).toEqual(['Present0', 'Absent0', 'Off0'])
+    await user.click(screen.getByRole('button', { name: 'Today' }))
+    await user.click(screen.getByRole('button', { current: 'date' }))
+    await user.click(await screen.findByRole('button', { name: 'Holiday' }))
+    expect(totals()).toEqual(['Present0', 'Absent0', 'Off1'])
+    expect(screen.queryByText('1 / 1')).toBeNull()
+  })
+
   it('does not allow marking a day that has not happened yet', async () => {
     const user = await completeSetup(false)
 
@@ -257,6 +286,24 @@ describe('today summary', () => {
       })
     )
   }
+
+  it('expands only the selected subject and links to the correct history', async () => {
+    seedStanding()
+    const user = userEvent.setup()
+    mount('/subjects')
+    const dsa = await screen.findByRole('button', { name: /DSA/ })
+    const lab = screen.getByRole('button', { name: /DBMS-L/ })
+    expect(dsa.getAttribute('aria-expanded')).toBe('false')
+    await user.click(lab)
+    expect(lab.getAttribute('aria-expanded')).toBe('true')
+    await user.click(dsa)
+    expect(lab.getAttribute('aria-expanded')).toBe('false')
+    expect(dsa.getAttribute('aria-expanded')).toBe('true')
+    const panel = document.getElementById(dsa.getAttribute('aria-controls')!)!
+    await user.click(panel.querySelector('a')!)
+    expect(await screen.findByRole('heading', { name: 'DSA' })).toBeTruthy()
+    expect(screen.getByText(/history · 21/i)).toBeTruthy()
+  })
 
   it('leads with the lowest subject rather than a pooled percentage', async () => {
     seedStanding()

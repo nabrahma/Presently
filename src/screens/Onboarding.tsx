@@ -1,12 +1,12 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { motion } from 'motion/react'
-import { ArrowRight, Check, ChevronLeft, Rocket, Trash2 } from 'lucide-react'
+import { ArrowRight, Check, ChevronLeft, Trash2 } from '../components/Icons'
 import { Booting } from '../components/Booting'
-import { Hero, LoopArrow, type HeroLine } from '../components/Hero'
+import { Hero, type HeroLine } from '../components/Hero'
 import { Paper } from '../components/Panel'
 import { Wordmark } from '../components/Shell'
-import { Stamp } from '../components/Stamp'
+import { CalendarRunner } from '../components/Artwork'
 import { SubjectForm, type SubjectDraft } from '../components/SubjectForm'
 import { TermForm } from '../components/TermForm'
 import { currentOrNext, instituteCalendar, presetDraft } from '../lib/academicCalendar'
@@ -38,6 +38,11 @@ export function Onboarding() {
   const [target, setTarget] = useState(String(profile?.defaultTargetPercentage ?? 75))
   const [drafts, setDrafts] = useState<SubjectDraft[]>([])
   const [busy, setBusy] = useState(false)
+
+  const scroll = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (scroll.current) scroll.current.scrollTop = 0
+  }, [step])
 
   const today = useTodayKey()
   const presets = useMemo(() => instituteCalendar(today), [today])
@@ -83,27 +88,27 @@ export function Onboarding() {
   const heading = HEADINGS[step - 1]
 
   return (
-    <div className="scroll-region h-full">
+    <div ref={scroll} className="scroll-region h-full">
       <div
-        className="mx-auto flex min-h-full w-full max-w-[30rem] flex-col px-3"
+        className="mx-auto flex min-h-full w-full max-w-[34rem] flex-col px-3 lg:grid lg:max-w-[75rem] lg:grid-cols-[1fr_1.2fr] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-12 lg:px-8"
         style={{
           paddingTop: 'max(1.25rem, env(safe-area-inset-top))',
           paddingBottom: 'max(1rem, var(--safe-bottom))'
         }}
       >
-        <div className="mb-8 px-2">
+        <div className="mb-3 px-2 lg:col-span-2 lg:mb-9 lg:px-0">
           <div className="mb-4 flex items-center justify-between">
             <Wordmark />
-            <span className="text-[0.85rem] text-snow-muted italic">
+            <span className="text-[0.85rem] text-snow-muted">
               Step {step}/{STEPS}
             </span>
           </div>
           {/* One segment per step, filled as each is passed. */}
           <div className="grid grid-cols-3 gap-1.5">
             {Array.from({ length: STEPS }, (_, index) => (
-              <div key={index} className="h-1 overflow-hidden rounded-full bg-night-line">
+              <div key={index} className="h-1 overflow-hidden bg-night-line">
                 <motion.div
-                  className="h-full rounded-full bg-lime"
+                  className="h-full bg-lime"
                   initial={false}
                   animate={{ width: index < step ? '100%' : '0%' }}
                   transition={{ duration: 0.4, ease: [0.32, 0.72, 0, 1] }}
@@ -113,27 +118,18 @@ export function Onboarding() {
           </div>
         </div>
 
-        <div className="relative px-2">
-          <Hero title={heading.title} lines={heading.lines} max={3.6} eyebrow={heading.eyebrow} />
-          {step === 1 ? (
-            <>
-              <LoopArrow className="pointer-events-none absolute right-24 bottom-1 h-[4.5rem] w-14 text-snow md:right-28" />
-              <Stamp
-                text="Start"
-                tone="violet"
-                size={88}
-                icon={<Rocket size={19} strokeWidth={2} />}
-                className="absolute right-2 -bottom-9 z-20"
-              />
-            </>
-          ) : null}
+        <div className="flex items-center gap-1 px-2 lg:sticky lg:top-6 lg:flex-col-reverse lg:items-stretch lg:px-0">
+          <div className="min-w-0 flex-1">
+            <Hero title={heading.title} lines={heading.lines} eyebrow={heading.eyebrow} />
+          </div>
+          <CalendarRunner className="w-[40%] shrink-0 lg:mb-4 lg:w-[82%]" />
         </div>
 
-        <Paper className="flex-1" bodyClassName={step === 1 ? 'pt-14' : undefined}>
+        <Paper>
           {step === 1 ? (
             <section>
               <p className="text-[0.92rem] leading-relaxed text-ink-muted">
-                Used only to set sensible defaults. All of it can change later.
+                Choose your branch, semester and default attendance target. You can change these later.
               </p>
 
               <div className="mt-6 space-y-5">
@@ -202,14 +198,13 @@ export function Onboarding() {
                 onClick={() => setStep(2)}
               >
                 Continue
-                <ArrowRight size={16} strokeWidth={2.4} />
+                <ArrowRight size={16} />
               </button>
             </section>
           ) : step === 2 ? (
             <section>
               <p className="mb-6 text-[0.92rem] leading-relaxed text-ink-muted">
-                Classes only show up between these dates, and never in a break. Without them, the
-                weeks after your semester ends still fill with classes.
+                Set your semester dates to pause check-ins during breaks and after the last day of classes.
               </p>
 
               <TermForm
@@ -251,14 +246,14 @@ export function Onboarding() {
                 Pick the days each one meets. This is what fills your daily check-in.
               </p>
               {term ? (
-                <p className="mt-3 inline-flex items-center gap-2 rounded-full bg-mist px-3.5 py-1.5 text-[0.8rem] font-semibold">
-                  <span aria-hidden className="h-2 w-2 rounded-full bg-lime" />
+                <p className="mt-3 inline-flex items-center gap-2 bg-mist px-3.5 py-1.5 text-[0.8rem] font-semibold">
+                  <span aria-hidden className="h-2 w-2 bg-lime" />
                   {termName(term)} · {formatRange(term.start, term.end)}
                 </p>
               ) : null}
 
               {drafts.length > 0 ? (
-                <div className="mt-6 rounded-card bg-mist px-4">
+                <div className="mt-6 pixel-card bg-mist px-4">
                   {drafts.map((draft, index) => (
                     <div
                       key={`${draft.name}-${index}`}
@@ -266,12 +261,12 @@ export function Onboarding() {
                     >
                       <span
                         aria-hidden
-                        className="h-9 w-1.5 shrink-0 rounded-full"
+                        className="h-9 w-1.5 shrink-0"
                         style={{ backgroundColor: draft.color }}
                       />
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-[0.98rem] font-bold tracking-[-0.015em]">{draft.name}</p>
-                        <p className="mt-0.5 text-[0.8rem] text-ink-muted italic">
+                        <p className="mt-0.5 text-[0.8rem] text-ink-muted">
                           {draft.schedule.length > 0
                             ? `${draft.schedule.map((item) => WEEKDAY_LABELS[item.weekday]).join(' ')} · ${weeklyLoad(draft as Subject)}/wk`
                             : 'No days set'}
@@ -281,7 +276,7 @@ export function Onboarding() {
                         type="button"
                         aria-label={`Remove ${draft.name}`}
                         onClick={() => setDrafts((list) => list.filter((_, position) => position !== index))}
-                        className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-ink-muted transition-colors hover:bg-paper active:opacity-60"
+                        className="grid h-10 w-10 shrink-0 place-items-center text-ink-muted transition-colors hover:bg-paper active:opacity-60"
                       >
                         <Trash2 size={15} />
                       </button>
@@ -290,7 +285,7 @@ export function Onboarding() {
                 </div>
               ) : null}
 
-              <div className="mt-5 rounded-card border-[1.5px] border-line p-5">
+              <div className="mt-5 border-t border-line pt-5">
                 <SubjectForm
                   key={drafts.length}
                   submitLabel="Add to list"
@@ -311,7 +306,7 @@ export function Onboarding() {
                     'Setting up'
                   ) : drafts.length > 0 ? (
                     <>
-                      <Check size={16} strokeWidth={2.6} />
+                      <Check size={16} />
                       Finish · {drafts.length}
                     </>
                   ) : (
@@ -361,7 +356,7 @@ function BackButton({ onClick }: { onClick: () => void }) {
       className="mx-auto flex items-center gap-1 text-[0.88rem] font-semibold text-ink-muted active:opacity-60"
       onClick={onClick}
     >
-      <ChevronLeft size={16} strokeWidth={2.4} />
+      <ChevronLeft size={16} />
       Back
     </button>
   )
