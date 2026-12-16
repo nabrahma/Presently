@@ -38,7 +38,7 @@ export function Shell() {
       <div className="absolute inset-x-0 top-0 z-20">
         <div
           aria-hidden
-          className="edge-blur top-0 h-[calc(100%+0.75rem)]"
+          className="edge-blur top-0 [--edge-fade:1.25rem] md:[--edge-fade:1rem]"
           style={{ '--edge-direction': 'to bottom' } as React.CSSProperties}
         />
         <div className="relative mx-auto flex w-full max-w-[110rem] items-center justify-between gap-4 px-5 pt-[max(0.7rem,env(safe-area-inset-top))] pb-2 md:px-8 md:py-4">
@@ -60,7 +60,7 @@ export function Shell() {
         aria-label="Sections"
         className="absolute inset-x-0 bottom-0 z-20 order-last shrink-0 px-4 pt-1.5 pb-[max(0.6rem,var(--safe-bottom))] md:top-3.5 md:right-auto md:bottom-auto md:left-1/2 md:-translate-x-1/2 md:p-0"
       >
-        <div aria-hidden className="edge-blur bottom-0 h-[calc(100%+2.5rem)] md:hidden" />
+        <div aria-hidden className="edge-blur bottom-0 [--edge-fade:0.875rem] md:hidden" />
         <div className="relative mx-auto flex max-w-sm items-center gap-1 rounded-full border border-night-line bg-night-raised/80 p-1.5 backdrop-blur-xl md:max-w-none">
           {NAV.map(({ to, label, Icon, end }) => (
             <NavLink
@@ -101,7 +101,7 @@ export function Shell() {
       >
         <div className="shell-content mx-auto flex min-h-full w-full max-w-[38rem] flex-col pb-3 md:max-w-[110rem] md:pb-6 lg:h-full">
           <Suspense fallback={<Booting />}>
-            <div className="route-body flex flex-1 flex-col lg:min-h-0" key={location.pathname}>
+            <div className="route-body flex flex-1 flex-col lg:min-h-0 lg:*:min-h-0" key={location.pathname}>
               <Outlet />
             </div>
           </Suspense>

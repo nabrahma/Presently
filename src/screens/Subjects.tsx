@@ -139,7 +139,7 @@ export function Subjects() {
         <AnimatePresence mode="popLayout" initial={false}>
           <motion.ul
             key={String(showArchived)}
-            className="grid flex-1 grid-cols-1 gap-x-3 gap-y-4 md:grid-cols-2 lg:auto-rows-[minmax(25rem,1fr)] xl:grid-cols-3 xl:gap-x-4"
+            className="grid flex-1 grid-cols-1 gap-x-3 gap-y-4 md:grid-cols-2 scroll-fade lg:-mx-1 lg:min-h-0 lg:auto-rows-[minmax(min-content,1fr)] lg:overflow-y-auto lg:overscroll-contain lg:px-1 lg:pt-1 xl:grid-cols-3 xl:gap-x-4"
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, transition: { duration: 0.12 } }}

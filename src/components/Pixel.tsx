@@ -133,7 +133,8 @@ const FLOWERS = [
 const MISSED = ['.......', '.c...c.', '..c.c..', '...c...', '..c.c..', '.c...c.', '.......', '.......']
 const OFF = ['..vvv..', '.vv....', 'vv.....', 'vv.....', 'vv.....', '.vv....', '..vvv..', '.......']
 
-const PETALS = ['#ff8a1f', '#f59ad8', '#ffcb2e', '#9b7bff', '#6fd3ff', '#ff5a3d', '#c6f135']
+// No red or orange: on the calendar, red only ever means a missed class.
+const PETALS = ['#f59ad8', '#ffcb2e', '#9b7bff', '#6fd3ff', '#c6f135', '#f3efe6']
 
 function hash(seed: string) {
   let h = 2166136261

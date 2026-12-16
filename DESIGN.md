@@ -49,7 +49,7 @@ State colour is never alone: verdicts carry words and an arrow, routes have a sp
 
 **Type.** Archivo, one variable family: condensed and heavy for figures and display titles, normal width for headings and text. JetBrains Mono for small labels. Headings follow transit signage, a white line then a grey one. One text scale: 11, 12, 13, 14, 16 and 18 px, with card titles at 22–24 px.
 
-**Pixels mean chosen or kept.** A selected option lights up as dots that merge into a solid (`led-fill`) and its label switches to Jersey 10 (`pixel-label`). A kept day grows a pixel flower; a missed one keeps a coral cross; a day off, a violet moon. The one figure a screen is about is lit on a dot-matrix panel. Nothing else is pixel art.
+**Pixels mean chosen or kept.** A selected option lights up as dots that merge into a solid (`led-fill`) and its label switches to Jersey 10 (`pixel-label`). A kept day grows a pixel flower, never in red or orange, which only ever mean a missed class; a missed one keeps a coral cross; a day off, a violet moon. The one figure a screen is about is lit on a dot-matrix panel. Nothing else is pixel art.
 
 **Surfaces.** Black canvas for what is read; cream paper for what is acted on (the check-in, forms, a subject's index card and history). A handful of cards carry a halftone dot pool and film grain; the pool always sits behind no text.
 
@@ -57,7 +57,7 @@ State colour is never alone: verdicts carry words and an arrow, routes have a sp
 
 **Motion.** Animate the figure that changed, only when it changed. State changes stay under 350 ms with `cubic-bezier(0.23, 1, 0.32, 1)` and zero-bounce springs. Routes draw and figures roll in once per session, not on every visit. Reduced motion is honoured in CSS and through `MotionConfig`, and nothing is communicated by motion alone.
 
-**One screen at a time.** On a desktop every main screen fits the window: panels scroll inside themselves, and nothing waits below the fold. The floating top bar and phone dock blur what passes under them instead of cutting it off with a hard edge.
+**One screen at a time.** On a desktop every main screen fits the window, from a 1366×657 laptop to a 2560px display, with three subjects or nine. Content never stretches a page: when there is more of it, the list holds its size and scrolls inside its panel, its edge fading only on the side where there is more to see. On a short window the secondary pieces step aside (Coming up, a day's flower card, the subject facts) before anything is cut. The floating top bar and phone dock are opaque behind themselves and fade over a short band below, so content slides under them and is gone, with no hard line.
 
 ## Widths and pointers
 

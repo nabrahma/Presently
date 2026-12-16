@@ -145,7 +145,7 @@ export function Today() {
         {/* The check-in: the one surface acted on, so the one on paper. */}
         <section
           aria-labelledby="checkin"
-          className="paper panel order-2 flex flex-col px-4 pt-4 pb-4 md:px-6 md:pt-5 lg:order-none lg:max-h-[62%] lg:min-h-0 lg:shrink"
+          className="paper panel order-2 flex flex-col px-4 pt-4 pb-4 md:px-6 md:pt-5 lg:order-none lg:min-h-[10rem] lg:shrink"
         >
           <div className="flex min-h-11 items-center justify-between gap-2 border-b border-line pb-3">
             <h2 id="checkin" className="poster text-[1.375rem] md:text-[1.5rem]">
@@ -172,7 +172,7 @@ export function Today() {
             ) : null}
           </div>
 
-          <div className="scroll-region -mx-1 min-h-0 flex-1 px-1">
+          <div className="scroll-region scroll-fade -mx-1 min-h-0 flex-1 px-1">
             {sessions.length === 0 && !teaching ? (
               <div className="mt-4">
                 <NoClasses status={status} />
@@ -266,7 +266,7 @@ export function Today() {
             ) : null}
           </div>
 
-          <div className="scroll-region -mx-1 min-h-0 flex-1 px-1">
+          <div className="scroll-region scroll-fade -mx-1 min-h-0 flex-1 px-1">
             {/* Without dates there is no end to count the classes left against. */}
             {promptForDates ? (
               <Link
@@ -413,50 +413,44 @@ function Answer({ pending, rollIn }: { pending: SubjectOutlook[]; rollIn: boolea
   }
 
   return (
-    <div
-      className="panel grain relative isolate mt-4 flex items-center gap-4 overflow-hidden border border-night-line bg-night-raised px-4 py-4 md:gap-6 md:px-5"
-    >
-      <Halftone
-        color={`color-mix(in srgb, var(--color-${tone}) 45%, transparent)`}
-        alive
-        className="right-[62%]"
-        style={{ '--hx': '20%', '--hy': '78%' } as React.CSSProperties}
-      />
-      {/* The answer on an LED panel: the one figure on the screen in pixels. */}
-      <p className={cn('relative shrink-0 transition-colors duration-300', TONE_TEXT[tone])}>
-        <DotMatrix
-          value={`${safe.length}/${pending.length}`}
-          className="h-[4.2rem] md:h-[4.6rem]"
-        />
+    <div className="panel grain relative isolate mt-4 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-3 overflow-hidden border border-night-line bg-night-raised px-4 py-4 md:gap-x-6 md:gap-y-0 md:px-5">
+      {/* The answer on its own LED plate: the one figure on the screen in pixels. */}
+      <p
+        className={cn(
+          'relative rounded-[1.1rem] border border-night-line bg-night px-2.5 py-2 transition-colors duration-300 md:row-span-3 md:px-3.5 md:py-3',
+          TONE_TEXT[tone]
+        )}
+      >
+        <DotMatrix value={`${safe.length}/${pending.length}`} className="h-[2.9rem] md:h-[4rem]" />
       </p>
-      <div className="relative min-w-0 flex-1">
-        <p className="text-[1.125rem] leading-tight font-bold tracking-[-0.02em] md:text-[1.375rem]">
-          {none
+      <p className="text-[1.25rem] leading-tight font-bold tracking-[-0.02em] text-balance md:self-end md:text-[1.375rem]">
+        {none
+          ? pending.length === 1
+            ? 'Not this one.'
+            : 'Not today. Every class counts.'
+          : all
             ? pending.length === 1
-              ? 'Not this one.'
-              : 'Not today. Every class counts.'
-            : all
-              ? pending.length === 1
-                ? 'Yes, you can skip it.'
-                : `Yes, you can skip ${pending.length === 2 ? 'both' : `all ${pending.length}`}.`
-              : `${safe.length} of ${pending.length} classes are safe to skip.`}
-        </p>
-        <p className="mt-1.5 text-[0.875rem] leading-snug text-snow-muted">{reasons.join(' ')}</p>
-        {/* Today's classes, each with its own light: the answer, itemised. */}
-        <ul className="mt-3 flex flex-wrap gap-1.5">
-          {pending.map((entry) => (
-            <li
-              key={entry.subject.id}
-              className="flex h-8 items-center gap-1.5 rounded-full bg-night-high py-1 pr-3 pl-1 text-[0.8125rem] font-semibold"
-            >
-              <RouteBullet subject={entry.subject} size="sm" className="size-6" />
-              {entry.subject.code || entry.subject.name}
-              <span aria-hidden className={cn('ml-0.5 size-2 rounded-full', VERDICT_DOT[entry.verdict])} />
-              <span className="sr-only">, {VERDICT_LABEL[entry.verdict]}</span>
-            </li>
-          ))}
-        </ul>
-      </div>
+              ? 'Yes, you can skip it.'
+              : `Yes, you can skip ${pending.length === 2 ? 'both' : `all ${pending.length}`}.`
+            : `${safe.length} of ${pending.length} classes are safe to skip.`}
+      </p>
+      <p className="col-span-2 text-[0.875rem] leading-snug text-snow-muted md:col-span-1 md:mt-1.5">
+        {reasons.join(' ')}
+      </p>
+      {/* Today's classes, each with its own light: the answer, itemised. */}
+      <ul className="col-span-2 flex flex-wrap gap-1.5 md:col-span-1 md:mt-3 md:self-start">
+        {pending.map((entry) => (
+          <li
+            key={entry.subject.id}
+            className="flex h-8 items-center gap-1.5 rounded-full bg-night-high py-1 pr-3 pl-1 text-[0.8125rem] font-semibold"
+          >
+            <RouteBullet subject={entry.subject} size="sm" className="size-6" />
+            {entry.subject.code || entry.subject.name}
+            <span aria-hidden className={cn('ml-0.5 size-2 rounded-full', VERDICT_DOT[entry.verdict])} />
+            <span className="sr-only">, {VERDICT_LABEL[entry.verdict]}</span>
+          </li>
+        ))}
+      </ul>
     </div>
   )
 }
@@ -624,7 +618,7 @@ function ComingUp({
   return (
     <section
       aria-labelledby="coming-up"
-      className="panel order-4 flex flex-col bg-night-raised px-4 pt-4 pb-2 md:px-6 md:pt-5 lg:order-none lg:min-h-0 lg:flex-1"
+      className="panel order-4 flex flex-col bg-night-raised px-4 pt-4 pb-2 md:px-6 md:pt-5 lg:order-none lg:min-h-[9rem] lg:flex-1 lg:[@media(max-height:760px)]:hidden"
     >
       <div className="flex items-end justify-between gap-3 border-b border-night-line pb-3">
         <h2 id="coming-up" className="poster text-[1.375rem] md:text-[1.5rem]">
@@ -640,7 +634,7 @@ function ComingUp({
           </p>
         </div>
       ) : null}
-      <ul className="scroll-region -mx-1 min-h-0 flex-1 px-1 empty:hidden">
+      <ul className="scroll-region scroll-fade -mx-1 min-h-0 flex-1 px-1 empty:hidden">
         {days.map(({ key, entries }) => {
           const attend = entries.filter((entry) => !SAFE.includes(entry.verdict)).length
           const date = keyToDate(key)

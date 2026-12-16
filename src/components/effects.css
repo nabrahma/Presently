@@ -169,8 +169,19 @@
   inset-inline: 0;
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
-  background: linear-gradient(var(--edge-direction, to top), rgb(0 0 0 / 0.85), rgb(0 0 0 / 0.35) 55%, transparent);
-  mask-image: linear-gradient(var(--edge-direction, to top), #000 45%, transparent);
+  /* Opaque for the bar's full height, then an eased fade over --edge-fade:
+     content slides under and is gone, with no hard line where it goes. The
+     fade ends where content rests, so nothing is dimmed until it scrolls. */
+  --edge-fade: 1rem;
+  height: calc(100% + var(--edge-fade));
+  background: linear-gradient(
+    var(--edge-direction, to top),
+    #000 calc(100% - var(--edge-fade)),
+    rgb(0 0 0 / 0.75) calc(100% - var(--edge-fade) * 0.7),
+    rgb(0 0 0 / 0.35) calc(100% - var(--edge-fade) * 0.35),
+    transparent
+  );
+  mask-image: linear-gradient(var(--edge-direction, to top), #000 calc(100% - var(--edge-fade)), transparent);
 }
 
 /*
@@ -284,4 +295,49 @@
   height: 100%;
   max-height: inherit;
   overflow: visible;
+}
+
+/*
+  A list that scrolls inside a panel says so: its edge fades where there is
+  more to see, and only there. Driven by its own scroll position, so a list
+  that fits shows no fade, and one scrolled to the end shows none at the end.
+*/
+@property --fade-top {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --fade-bottom {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@supports (animation-timeline: scroll()) {
+  .scroll-fade {
+    mask-image: linear-gradient(
+      to bottom,
+      transparent,
+      #000 var(--fade-top),
+      #000 calc(100% - var(--fade-bottom)),
+      transparent
+    );
+    animation: scroll-fade linear both;
+    animation-timeline: scroll(self);
+  }
+  @keyframes scroll-fade {
+    0% {
+      --fade-top: 0px;
+      --fade-bottom: 2.5rem;
+    }
+    12% {
+      --fade-top: 2rem;
+    }
+    88% {
+      --fade-bottom: 2.5rem;
+    }
+    100% {
+      --fade-top: 2rem;
+      --fade-bottom: 0px;
+    }
+  }
 }

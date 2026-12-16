@@ -198,8 +198,10 @@ export function Settings() {
 
       {/* Three independent groups, side by side on a wide screen, so nothing
           sits below the fold for no reason. */}
-      <div className="grid flex-1 grid-cols-1 items-start gap-3 md:grid-cols-2 lg:grid-cols-3 lg:items-stretch lg:gap-4">
-        <section className="paper panel flex flex-col px-5 pt-5 pb-5 md:px-6">
+      <div className="grid flex-1 grid-cols-1 items-start gap-3 md:grid-cols-2 lg:min-h-0 lg:grid-cols-3 lg:grid-rows-[minmax(0,1fr)] lg:items-stretch lg:gap-4">
+        <section className="paper panel flex flex-col px-5 pt-5 pb-5 md:px-6 lg:min-h-0">
+          {/* On a short window the panel keeps its size and its contents scroll. */}
+          <div className="scroll-region scroll-fade -mx-1 flex min-h-0 flex-1 flex-col px-1">
             <SectionHead label="Defaults" />
 
           <div className="mt-5 space-y-5">
@@ -275,9 +277,12 @@ export function Settings() {
             </button>
           </div>
           <WeekPlan subjects={active} />
+          </div>
         </section>
 
-        <section className="paper panel flex flex-col px-5 pt-5 pb-5 md:px-6">
+        <section className="paper panel flex flex-col px-5 pt-5 pb-5 md:px-6 lg:min-h-0">
+          {/* On a short window the panel keeps its size and its contents scroll. */}
+          <div className="scroll-region scroll-fade -mx-1 flex min-h-0 flex-1 flex-col px-1">
             <div>
             <SectionHead
               label="Semesters"
@@ -332,9 +337,12 @@ export function Settings() {
           </div>
 
           <TermTimeline terms={terms} today={today} />
+          </div>
         </section>
 
-        <section className="paper panel flex flex-col px-5 pt-5 pb-5 md:col-span-2 md:px-6 lg:col-span-1">
+        <section className="paper panel flex flex-col px-5 pt-5 pb-5 md:col-span-2 md:px-6 lg:min-h-0 lg:col-span-1">
+          {/* On a short window the panel keeps its size and its contents scroll. */}
+          <div className="scroll-region scroll-fade -mx-1 flex min-h-0 flex-1 flex-col px-1">
             <SectionHead label="Data" />
 
           <ActionRow
@@ -388,6 +396,7 @@ export function Settings() {
 
             <Rules />
 
+          </div>
         </section>
       </div>
 
@@ -516,7 +525,7 @@ function WeekPlan({ subjects }: { subjects: Subject[] }) {
   if (total === 0) return null
 
   return (
-    <div className="mt-auto pt-7">
+    <div className="mt-auto pt-7 pb-1">
       <div className="flex items-baseline justify-between border-b border-line pb-2.5">
         <h3 className="poster text-[1.125rem]">Your week</h3>
         <span className="mono-label text-ink-faint">{total} classes</span>
@@ -549,7 +558,7 @@ function TermTimeline({ terms, today }: { terms: Term[]; today: string }) {
   const weeksLeft = Math.max(0, Math.ceil((length - elapsed) / 7))
 
   return (
-    <div className="mt-auto pt-7">
+    <div className="mt-auto pt-7 pb-1">
       <div className="flex items-baseline justify-between border-b border-line pb-2.5">
         <h3 className="poster text-[1.125rem]">{termName(term)}</h3>
         <span className="mono-label text-ink-faint">

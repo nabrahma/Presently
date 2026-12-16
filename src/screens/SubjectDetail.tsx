@@ -121,7 +121,7 @@ export function SubjectDetail() {
                 aria-label="Standing"
                 className="paper panel flex min-h-0 flex-1 flex-col overflow-hidden px-4 pt-4 pb-4 md:px-6 md:pt-5"
               >
-                <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5 border-b border-line pb-4 sm:grid-cols-4">
+                <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5 border-b border-line pb-4 sm:grid-cols-4 lg:[@media(max-height:700px)]:hidden">
                   {facts.map(([label, value]) => (
                     <div key={label} className="min-w-0">
                       <dt className="mono-label text-ink-faint">{label}</dt>
@@ -133,7 +133,7 @@ export function SubjectDetail() {
                 <div className="mt-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
                   <p
                     className={cn(
-                      'figure flex items-baseline text-[clamp(5.5rem,26vw,8.5rem)] lg:text-[clamp(4.5rem,6.5vw,7rem)]',
+                      'figure flex items-baseline text-[clamp(5.5rem,26vw,8.5rem)] lg:text-[clamp(3.75rem,min(6.5vw,11vh),7rem)]',
                       stats.total === 0 ? 'text-ink-faint' : below ? 'text-coral-deep' : 'text-ink'
                     )}
                   >
@@ -176,7 +176,9 @@ export function SubjectDetail() {
                   )}
                 </dl>
 
-                <p className="mt-3.5 max-w-[46ch] text-[1rem] leading-relaxed text-ink-muted">{explain(entry)}</p>
+                <p className="mt-3.5 max-w-[46ch] text-[1rem] leading-relaxed text-ink-muted lg:[@media(max-height:760px)]:hidden">
+                  {explain(entry)}
+                </p>
 
                 {/* The route, on a black screen, so its colours keep their meaning. */}
                 <div className="mt-auto pt-4">
@@ -198,7 +200,10 @@ export function SubjectDetail() {
 
             {/* Every other subject, as tabs on the folder's edge. */}
             {siblings.length > 1 ? (
-              <nav aria-label="Other subjects" className="-ml-px hidden w-11 shrink-0 flex-col gap-2 pt-14 md:flex">
+              <nav
+                aria-label="Other subjects"
+                className="scroll-fade -ml-px hidden min-h-0 w-11 shrink-0 flex-col gap-2 overflow-y-auto pt-14 [scrollbar-width:none] md:flex"
+              >
                 {siblings.map((item) => {
                   const current = item.subject.id === subject.id
                   return (
@@ -207,7 +212,7 @@ export function SubjectDetail() {
                       to={`/subjects/${item.subject.id}`}
                       aria-current={current ? 'page' : undefined}
                       className={cn(
-                        'flex min-h-[6.5rem] items-center justify-center rounded-r-[1.1rem] py-4 font-mono text-[0.75rem] font-semibold tracking-[0.08em] uppercase transition-[filter,width] duration-150 [writing-mode:vertical-rl]',
+                        'flex max-h-[6.5rem] min-h-[3.25rem] flex-1 items-center justify-center rounded-r-[1.1rem] py-3 font-mono text-[0.75rem] font-semibold tracking-[0.08em] uppercase transition-[filter,width] duration-150 [writing-mode:vertical-rl]',
                         current ? 'w-full' : 'w-[82%] brightness-[0.7] hover:w-full hover:brightness-100'
                       )}
                       style={{ backgroundColor: item.subject.color, color: inkOn(item.subject.color) }}
@@ -245,7 +250,7 @@ export function SubjectDetail() {
               </span>
             </div>
 
-            <div className="scroll-region -mx-1 min-h-0 flex-1 px-1">
+            <div className="scroll-region scroll-fade -mx-1 min-h-0 flex-1 px-1">
               {subjectRecords.length === 0 ? (
                 <div className="mt-4 mb-2">
                   <Empty

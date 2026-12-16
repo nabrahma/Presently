@@ -59,7 +59,7 @@ export function Calendar() {
   const kept = [...marks].filter(([key, mark]) => key.startsWith(dateKey(month).slice(0, 7)) && mark === 'present').length
 
   const recap = (
-    <aside aria-labelledby="recap" className="panel flex flex-col bg-night-raised px-4 pt-4 pb-4 md:px-6 md:pt-5">
+    <aside aria-labelledby="recap" className="panel flex flex-col bg-night-raised px-4 pt-4 pb-4 md:px-6 md:pt-5 lg:min-h-0 lg:shrink">
       <div className="flex items-center justify-between gap-3">
         <h2 id="recap" className="poster text-[1.375rem] md:text-[1.5rem]">
           {format(month, 'MMMM')} recap
@@ -68,7 +68,7 @@ export function Calendar() {
       </div>
       <StatRow
         surface="night"
-        className="mt-4"
+        className="mt-4 shrink-0"
         items={[
           { label: 'Present', value: String(totals.present), tone: 'good' },
           { label: 'Absent', value: String(totals.absent), tone: totals.absent ? 'bad' : 'default' },
@@ -76,7 +76,7 @@ export function Calendar() {
         ]}
       />
       {bySubject.size > 0 ? (
-        <ul className="mt-4 space-y-2.5 border-t border-night-line pt-4">
+        <ul className="scroll-region scroll-fade mt-4 min-h-0 space-y-2.5 border-t border-night-line pt-4">
           {subjects.map((subject) => {
             const row = bySubject.get(subject.id)
             if (!row) return null
@@ -92,7 +92,7 @@ export function Calendar() {
           })}
         </ul>
       ) : null}
-      <p className="mt-auto pt-4 text-[0.8125rem] text-snow-faint">
+      <p className="mt-auto shrink-0 pt-4 text-[0.8125rem] text-snow-faint [@media(max-height:760px)]:hidden">
         Holidays and cancelled classes never count against you.
       </p>
     </aside>
@@ -107,7 +107,7 @@ export function Calendar() {
         </p>
       </header>
 
-      <div className="flex flex-1 flex-col gap-3 lg:grid lg:min-h-[36rem] lg:grid-cols-12 lg:grid-rows-[minmax(0,1fr)] lg:gap-4">
+      <div className="flex flex-1 flex-col gap-3 lg:grid lg:min-h-[30rem] lg:grid-cols-12 lg:grid-rows-[minmax(0,1fr)] lg:gap-4">
         <section
           aria-label="Month"
           className="panel flex flex-col bg-night-raised px-3 pt-4 pb-4 md:px-6 md:pt-5 lg:col-span-7 lg:min-h-0"
@@ -185,10 +185,10 @@ export function Calendar() {
           {wide && selected ? (
             <section
               aria-label={format(keyToDate(selected), 'EEEE d MMMM')}
-              className="paper panel flex min-h-0 flex-1 flex-col px-5 pt-5 pb-4 md:px-6"
+              className="paper panel flex min-h-[15rem] flex-1 flex-col px-5 pt-5 pb-4 md:px-6"
             >
               <DayHeading day={selected} today={today} terms={terms} />
-              <div className="scroll-region -mx-1 mt-4 min-h-0 flex-1 px-1">
+              <div className="scroll-region scroll-fade -mx-1 mt-4 min-h-0 flex-1 px-1">
                 <DayEditor
                   day={selected}
                   terms={terms}
@@ -233,7 +233,7 @@ export function Calendar() {
 function DayBloom({ day, mark }: { day: string; mark?: 'none' | 'present' | 'absent' | 'off' }) {
   const kind = mark && mark !== 'none' ? mark : null
   return (
-    <div className="relative isolate mt-3 flex shrink-0 items-center gap-4 overflow-hidden rounded-2xl bg-mist px-4 py-3">
+    <div className="relative isolate mt-3 flex shrink-0 items-center gap-4 overflow-hidden rounded-2xl bg-mist px-4 py-3 [@media(max-height:820px)]:hidden">
       {kind ? (
         <PixelSprite seed={day} kind={kind} fresh className="h-14 shrink-0" />
       ) : (
