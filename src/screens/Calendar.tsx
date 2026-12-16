@@ -59,7 +59,7 @@ export function Calendar() {
   const kept = [...marks].filter(([key, mark]) => key.startsWith(dateKey(month).slice(0, 7)) && mark === 'present').length
 
   const recap = (
-    <aside aria-labelledby="recap" className="panel flex flex-col bg-night-raised px-4 pt-4 pb-4 md:px-6 md:pt-5 lg:min-h-0 lg:shrink">
+    <aside aria-labelledby="recap" className="panel flex flex-col bg-night-raised px-4 pt-4 pb-4 md:px-6 md:pt-5 lg:min-h-[11.5rem] lg:flex-[0_1000_auto] lg:overflow-hidden">
       <div className="flex items-center justify-between gap-3">
         <h2 id="recap" className="poster text-[1.375rem] md:text-[1.5rem]">
           {format(month, 'MMMM')} recap
@@ -185,10 +185,12 @@ export function Calendar() {
           {wide && selected ? (
             <section
               aria-label={format(keyToDate(selected), 'EEEE d MMMM')}
-              className="paper panel flex min-h-[15rem] flex-1 flex-col px-5 pt-5 pb-4 md:px-6"
+              className="paper panel flex min-h-[15rem] flex-[1_1_auto] flex-col px-5 pt-5 pb-4 md:px-6"
             >
               <DayHeading day={selected} today={today} terms={terms} />
-              <div className="scroll-region scroll-fade -mx-1 mt-4 min-h-0 flex-1 px-1">
+              {/* The classes come first; the day's flower follows them, at the
+                  foot of the panel when there is room and after a scroll when not. */}
+              <div className="scroll-region scroll-fade -mx-1 mt-4 flex min-h-0 flex-1 flex-col px-1">
                 <DayEditor
                   day={selected}
                   terms={terms}
@@ -196,8 +198,8 @@ export function Calendar() {
                   records={records}
                   setRecords={setRecords}
                 />
+                <DayBloom day={selected} mark={marks.get(selected)} />
               </div>
-              <DayBloom day={selected} mark={marks.get(selected)} />
             </section>
           ) : null}
           {recap}
@@ -233,7 +235,7 @@ export function Calendar() {
 function DayBloom({ day, mark }: { day: string; mark?: 'none' | 'present' | 'absent' | 'off' }) {
   const kind = mark && mark !== 'none' ? mark : null
   return (
-    <div className="relative isolate mt-3 flex shrink-0 items-center gap-4 overflow-hidden rounded-2xl bg-mist px-4 py-3 [@media(max-height:820px)]:hidden">
+    <div className="relative isolate mt-auto flex shrink-0 items-center gap-4 overflow-hidden rounded-2xl bg-mist px-4 py-3">
       {kind ? (
         <PixelSprite seed={day} kind={kind} fresh className="h-14 shrink-0" />
       ) : (
@@ -358,7 +360,7 @@ function DayEditor({
         <button
           type="button"
           onClick={() => setRevealed(day)}
-          className="mb-5 inline-flex h-9 items-center gap-1.5 rounded-full border-[1.5px] border-ink px-4 text-[0.8125rem] font-semibold active:scale-[0.97]"
+          className="mb-5 inline-flex h-9 items-center gap-1.5 self-start rounded-full border-[1.5px] border-ink px-4 text-[0.8125rem] font-semibold active:scale-[0.97]"
         >
           Show full timetable
         </button>
@@ -373,7 +375,7 @@ function DayEditor({
         </button>
       </div>
 
-      <div className="space-y-5">
+      <div className="mb-5 space-y-5">
         {sessions.map((slot) => (
           <div key={`${slot.subject.id}-${slot.sessionIndex}`}>
             <div className="mb-2.5 flex items-center gap-2.5">
