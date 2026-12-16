@@ -15,12 +15,11 @@ import {
   Play
 } from '../components/Icons'
 import { Booting } from '../components/Booting'
-import { CalendarRunner, Smile, Underline } from '../components/Artwork'
+import { LedPoster } from '../components/Pixel'
 import { Sheet } from '../components/Sheet'
 import './Auth.css'
 import { Paper } from '../components/Panel'
 import { Wordmark } from '../components/Shell'
-import { Stamp } from '../components/Stamp'
 import { useStore } from '../lib/store'
 import { describeError, supabase } from '../lib/supabaseClient'
 
@@ -130,11 +129,11 @@ export function Auth() {
     return (
       <Frame>
         <Paper>
-          <div className="grid h-14 w-14 place-items-center bg-lime text-night">
+          <div className="grid size-14 place-items-center rounded-full bg-lime text-night">
             <MailCheck size={22} />
           </div>
           <h2 className="poster mt-6 text-[1.9rem]">Check your inbox</h2>
-          <p className="mt-4 text-[0.95rem] leading-relaxed text-ink-muted">
+          <p className="mt-4 text-[1rem] leading-relaxed text-ink-muted">
             {method === 'link' ? 'A sign-in link' : 'A confirmation link'} is on its way to{' '}
             <span className="font-bold text-ink [overflow-wrap:anywhere]">{sentTo}</span>. Open it in this browser
             to continue.
@@ -158,7 +157,7 @@ export function Auth() {
   return (
     <Frame>
       <section className="paper auth-card">
-        <Stamp text="Attendance" size={110} icon={<Smile />} className="auth-stamp" />
+        
         {cloud ? (
           <>
             <h2 className="poster">{mode === 'signIn' ? 'Sign in' : 'Sign up'}</h2>
@@ -233,7 +232,7 @@ export function Auth() {
               {error ? (
                 <p
                   role="alert"
-                  className="bg-coral-wash px-4 py-3 text-[0.86rem] font-semibold text-coral-deep"
+                  className="rounded-2xl bg-coral-wash px-4 py-3 text-[0.875rem] font-semibold text-coral-deep"
                 >
                   {error}
                 </p>
@@ -266,9 +265,8 @@ export function Auth() {
             </button>
           </>
         ) : (
-          <p className="bg-mist px-4 py-4 text-[0.9rem] leading-relaxed text-ink-muted">
-            No Supabase credentials in this build, so accounts and sync are off. Everything else works and stays on
-            this device.
+          <p className="rounded-2xl bg-mist px-4 py-4 text-[0.875rem] leading-relaxed text-ink-muted">
+            Sign-in isn't set up in this build, so everything stays on this device. All of it still works.
           </p>
         )}
 
@@ -305,17 +303,25 @@ function Frame({ children }: { children: ReactNode }) {
         </header>
         <main>
           <div className="auth-poster">
-            <CalendarRunner className="auth-runner" />
-            <h1 className="poster">
+            <LedPoster
+              className="auth-map"
+              tag="Sem 2026"
+              lines={['Can I skip today', 'Classes left']}
+              frames={[
+                { value: '9', caption: 'Skips left' },
+                { value: '75%', caption: 'Your target' },
+                { value: '28', caption: 'Classes left' }
+              ]}
+            />
+            <h1 className="display">
               Know what
               <br />
-              you can{' '}
-              <span className="relative">
-                miss.
-                <Underline />
-              </span>
+              <span className="text-snow-faint">you can miss.</span>
             </h1>
-            <p>Every subject, every class left this semester, and exactly how many of them you can miss.</p>
+            <p>
+              Every subject as a line on a map. How many classes are left, how many you can skip, and where you
+              stand right now.
+            </p>
           </div>
           <div className="auth-panel">{children}</div>
         </main>
@@ -340,7 +346,7 @@ function Frame({ children }: { children: ReactNode }) {
             }
           ].map(({ icon: Icon, title, text }) => (
             <li key={title} className="flex items-start gap-4 py-5">
-              <span className="grid size-11 shrink-0 place-items-center bg-violet">
+              <span className="grid size-11 shrink-0 place-items-center rounded-full bg-violet text-night">
                 <Icon size={20} />
               </span>
               <div>

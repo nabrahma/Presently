@@ -24,11 +24,11 @@ export function Hero({ title, lines, eyebrow, aside, action, children }: HeroPro
           {eyebrow && <p className="mb-2 truncate text-sm font-semibold text-snow-muted">{eyebrow}</p>}
           <h1
             aria-label={title}
-            className={cn('poster', lines ? 'text-[min(11.5cqi,3.4rem)]' : 'text-[clamp(2.2rem,9.5vw,4.25rem)]')}
+            className={cn('poster', lines ? 'text-[min(13cqi,3.8rem)]' : 'text-[clamp(2.2rem,9.5vw,4.25rem)]')}
           >
             {lines
               ? lines.map(({ text, light }) => (
-                  <span key={text} className="block" data-light={light || undefined}>
+                  <span key={text} className={cn('block', light && 'text-snow-faint')}>
                     {text}{' '}
                   </span>
                 ))

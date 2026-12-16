@@ -1,6 +1,9 @@
 import { useId, useMemo, useState, type FormEvent } from 'react'
 import { Check } from './Icons'
+import { Choice } from './Choice'
+import { RouteBullet } from './Route'
 import { cn } from '../lib/cn'
+import { inkOn } from '../lib/route'
 import { weeklyLoad } from '../lib/schedule'
 import {
   MAX_SESSIONS_PER_DAY,
@@ -126,37 +129,52 @@ export function SubjectForm({
 
   const perWeek = weeklyLoad({ schedule } as Subject)
 
+  const parsedTarget = Number(target)
+  const preset = TARGETS.includes(parsedTarget)
+
   return (
     <form onSubmit={submit} noValidate className="space-y-6">
-      <div>
-        <label className="field-label" htmlFor={`${formId}-name`}>
-          Subject name
-        </label>
-        <input
-          id={`${formId}-name`}
-          className={cn('field', errors.name && 'border-coral')}
-          value={name}
-          maxLength={MAX_SUBJECT_NAME_LENGTH}
-          autoComplete="off"
-          placeholder="Data Structures & Algorithms"
-          aria-invalid={Boolean(errors.name)}
-          aria-describedby={errors.name ? `${formId}-name-error` : undefined}
-          onChange={(event) => {
-            setName(event.target.value)
-            if (errors.name) setErrors((previous) => ({ ...previous, name: undefined }))
-          }}
-        />
-        {errors.name ? (
-          <p id={`${formId}-name-error`} role="alert" className="mt-2 text-[0.82rem] font-semibold text-coral-deep">
-            {errors.name}
+      {/* The subject as it will appear everywhere else: its route bullet,
+          its name, its week. It updates as the form is filled. */}
+      <div className="flex items-center gap-3.5 rounded-2xl bg-night px-4 py-3.5 text-snow">
+        <RouteBullet subject={{ name: name.trim() || 'New subject', code, color }} size="lg" />
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-[1.125rem] font-bold tracking-[-0.02em]">{name.trim() || 'New subject'}</p>
+          <p className="mono-label mt-1.5 truncate text-snow-faint">
+            {SUBJECT_TYPE_LABELS[type]} · {perWeek > 0 ? `${perWeek} a week` : 'No days yet'} ·{' '}
+            {Number.isFinite(parsedTarget) ? `${parsedTarget}%` : '–'}
           </p>
-        ) : null}
+        </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid gap-4 sm:grid-cols-[1.6fr_1fr]">
+        <div>
+          <label className="field-label" htmlFor={`${formId}-name`}>
+            Subject name
+          </label>
+          <input
+            id={`${formId}-name`}
+            className={cn('field', errors.name && 'border-coral')}
+            value={name}
+            maxLength={MAX_SUBJECT_NAME_LENGTH}
+            autoComplete="off"
+            placeholder="Data Structures"
+            aria-invalid={Boolean(errors.name)}
+            aria-describedby={errors.name ? `${formId}-name-error` : undefined}
+            onChange={(event) => {
+              setName(event.target.value)
+              if (errors.name) setErrors((previous) => ({ ...previous, name: undefined }))
+            }}
+          />
+          {errors.name ? (
+            <p id={`${formId}-name-error`} role="alert" className="mt-2 text-[0.8125rem] font-semibold text-coral-deep">
+              {errors.name}
+            </p>
+          ) : null}
+        </div>
         <div>
           <label className="field-label" htmlFor={`${formId}-code`}>
-            Code
+            Code <span className="font-normal text-ink-faint">· optional</span>
           </label>
           <input
             id={`${formId}-code`}
@@ -168,58 +186,72 @@ export function SubjectForm({
             onChange={(event) => setCode(event.target.value)}
           />
         </div>
-        <div>
-          <label className="field-label" htmlFor={`${formId}-type`}>
-            Type
-          </label>
-          <select
-            id={`${formId}-type`}
-            className="field"
-            value={type}
-            onChange={(event) => setType(event.target.value as SubjectType)}
-          >
-            {Object.entries(SUBJECT_TYPE_LABELS).map(([key, value]) => (
-              <option key={key} value={key}>
-                {value}
-              </option>
-            ))}
-          </select>
-        </div>
       </div>
+
+      <fieldset>
+        <legend className="field-label">Type</legend>
+        <div role="radiogroup" aria-label="Type" className="flex flex-wrap gap-2">
+          {(Object.keys(SUBJECT_TYPE_LABELS) as SubjectType[]).map((key) => (
+            <Choice key={key} selected={type === key} onSelect={() => setType(key)}>
+              {SUBJECT_TYPE_LABELS[key]}
+            </Choice>
+          ))}
+        </div>
+      </fieldset>
 
       <div>
         <label className="field-label" htmlFor={`${formId}-target`}>
           Target
         </label>
-        <div className="relative">
-          <input
-            id={`${formId}-target`}
-            className={cn('field pr-10', errors.target && 'border-coral')}
-            type="number"
-            inputMode="numeric"
-            min={MIN_TARGET}
-            max={MAX_TARGET}
-            value={target}
-            aria-invalid={Boolean(errors.target)}
-            aria-describedby={errors.target ? `${formId}-target-error` : undefined}
-            onChange={(event) => {
-              setTarget(event.target.value)
-              if (errors.target) setErrors((previous) => ({ ...previous, target: undefined }))
-            }}
-          />
-          <span className="pointer-events-none absolute inset-y-0 right-4 flex items-center font-semibold text-ink-faint">
-            %
+        <div className="flex flex-wrap gap-2">
+          <div role="radiogroup" aria-label="Common targets" className="contents">
+            {TARGETS.map((value) => (
+              <Choice
+                key={value}
+                selected={parsedTarget === value}
+                onSelect={() => {
+                  setTarget(String(value))
+                  if (errors.target) setErrors((previous) => ({ ...previous, target: undefined }))
+                }}
+              >
+                {value}%
+              </Choice>
+            ))}
+          </div>
+          <span className="relative">
+            <input
+              id={`${formId}-target`}
+              className={cn(
+                'h-11 w-[6.5rem] rounded-full border-[1.5px] bg-white/60 pr-8 pl-4 text-[16px] text-ink focus:border-ink focus:outline-none',
+                errors.target ? 'border-coral' : preset ? 'border-line' : 'border-ink'
+              )}
+              type="number"
+              inputMode="numeric"
+              min={MIN_TARGET}
+              max={MAX_TARGET}
+              placeholder="Other"
+              value={preset ? '' : target}
+              aria-invalid={Boolean(errors.target)}
+              aria-describedby={errors.target ? `${formId}-target-error` : undefined}
+              onChange={(event) => {
+                setTarget(event.target.value)
+                if (errors.target) setErrors((previous) => ({ ...previous, target: undefined }))
+              }}
+            />
+            <span className="pointer-events-none absolute inset-y-0 right-3.5 flex items-center text-[0.8125rem] text-ink-faint">
+              %
+            </span>
           </span>
         </div>
         {errors.target ? (
-          <p id={`${formId}-target-error`} role="alert" className="mt-2 text-[0.82rem] font-semibold text-coral-deep">
+          <p id={`${formId}-target-error`} role="alert" className="mt-2 text-[0.8125rem] font-semibold text-coral-deep">
             {errors.target}
           </p>
         ) : null}
       </div>
 
       <fieldset>
-        <legend className="field-label mb-3">Colour</legend>
+        <legend className="field-label">Colour</legend>
         <div className="flex flex-wrap gap-2.5">
           {SUBJECT_COLORS.map((option) => (
             <button
@@ -229,78 +261,60 @@ export function SubjectForm({
               aria-pressed={color === option}
               onClick={() => setColor(option)}
               className={cn(
-                'grid h-9 w-9 place-items-center transition-transform',
+                'grid size-9 place-items-center rounded-full transition-[scale] duration-150',
                 color === option && 'scale-110 ring-2 ring-ink ring-offset-2 ring-offset-paper'
               )}
               style={{ backgroundColor: option }}
             >
-              {color === option ? <Check size={14} className="text-snow" /> : null}
+              {color === option ? <Check size={15} strokeWidth={3} style={{ color: inkOn(option) }} /> : null}
             </button>
           ))}
         </div>
       </fieldset>
 
       <fieldset>
-        <legend className="field-label mb-3">Meeting days</legend>
-        <div className="grid grid-cols-7 gap-1">
-          {[1, 2, 3, 4, 5, 6, 0].map((weekday) => {
-            const active = schedule.some((item) => item.weekday === weekday)
-            return (
-              <button
-                key={weekday}
-                type="button"
-                aria-pressed={active}
-                aria-label={WEEKDAY_LABELS[weekday]}
-                onClick={() => toggleDay(weekday)}
-                className={cn(
-                  'h-11 border-2 text-[0.8rem] font-bold transition-colors',
-                  active ? 'border-ink bg-ink text-snow' : 'border-line text-ink hover:border-ink'
-                )}
-              >
-                {WEEKDAY_LABELS[weekday].slice(0, 2)}
-              </button>
-            )
-          })}
+        <legend className="field-label">Meets on</legend>
+        <div className="grid grid-cols-7 gap-1.5">
+          {[1, 2, 3, 4, 5, 6, 0].map((weekday) => (
+            <Choice
+              key={weekday}
+              mode="toggle"
+              label={WEEKDAY_LABELS[weekday]}
+              selected={schedule.some((item) => item.weekday === weekday)}
+              onSelect={() => toggleDay(weekday)}
+              className="px-0"
+            >
+              {WEEKDAY_LABELS[weekday].slice(0, 2)}
+            </Choice>
+          ))}
         </div>
 
         {schedule.length > 0 ? (
-          <div className="mt-4 bg-mist px-4">
+          <div className="mt-3 flex flex-wrap gap-2">
             {schedule.map((item) => (
-              <div
-                key={item.weekday}
-                className="flex items-center justify-between gap-3 border-b border-line-strong/40 py-3 last:border-b-0"
-              >
-                <span className="text-[0.92rem] font-bold">{WEEKDAY_LABELS[item.weekday]}</span>
-                <label className="flex items-center gap-2.5">
-                  <span className="text-[0.82rem] text-ink-muted">Sessions</span>
-                  <input
-                    type="number"
-                    inputMode="numeric"
-                    min={1}
-                    max={MAX_SESSIONS_PER_DAY}
-                    value={item.sessionsPerDay}
-                    aria-label={`Sessions on ${WEEKDAY_LABELS[item.weekday]}`}
-                    onChange={(event) => setSessions(item.weekday, Number(event.target.value))}
-                    className="h-10 w-14 border-2 border-line bg-paper text-center text-[16px] font-bold text-ink focus:border-ink focus:outline-none"
-                  />
-                </label>
-              </div>
+              <span key={item.weekday} className="flex h-10 items-center gap-1 rounded-full bg-mist py-1 pr-1 pl-3.5">
+                <span className="text-[0.8125rem] font-semibold">{WEEKDAY_LABELS[item.weekday]}</span>
+                <span className="mx-1 text-[0.8125rem] text-ink-faint">×</span>
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  max={MAX_SESSIONS_PER_DAY}
+                  value={item.sessionsPerDay}
+                  aria-label={`Sessions on ${WEEKDAY_LABELS[item.weekday]}`}
+                  onChange={(event) => setSessions(item.weekday, Number(event.target.value))}
+                  className="h-8 w-11 rounded-full bg-paper text-center text-[16px] font-bold text-ink focus:outline-2 focus:outline-ink"
+                />
+              </span>
             ))}
           </div>
         ) : (
           /* A subject with no days never reaches the daily check-in, which is
              confusing enough to say out loud. */
-          <p className="mt-3 text-[0.82rem] leading-relaxed text-ink-muted">
-            No days selected. The subject can still be marked from the calendar, but it will not
-            appear in your daily check-in.
+          <p className="mt-3 text-[0.8125rem] leading-relaxed text-ink-muted">
+            Without days, it won't appear in your daily check-in. You can still mark it from the calendar.
           </p>
         )}
-
-        {perWeek > 0 ? (
-          <p className="mt-3 text-[0.82rem] font-semibold text-ink-muted">
-            {perWeek} {perWeek === 1 ? 'session' : 'sessions'} per week
-          </p>
-        ) : null}
       </fieldset>
 
       <div className="flex gap-3 pt-1">
@@ -310,9 +324,11 @@ export function SubjectForm({
           </button>
         ) : null}
         <button type="submit" className="btn-primary flex-1" disabled={busy}>
-          {busy ? 'Saving' : submitLabel}
+          {busy ? 'Saving…' : submitLabel}
         </button>
       </div>
     </form>
   )
 }
+
+const TARGETS = [65, 70, 75, 80, 85]

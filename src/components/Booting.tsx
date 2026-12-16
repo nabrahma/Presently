@@ -14,7 +14,7 @@ export function Booting() {
         animate={{ opacity: [1, 0.25, 1], scale: [1, 0.75, 1] }}
         transition={{ duration: 1.3, repeat: Infinity, ease: 'easeInOut' }}
       />
-      <p className="text-[0.85rem] text-snow-muted">Loading</p>
+      <p className="text-[0.875rem] text-snow-muted">Loading</p>
     </div>
   )
 }

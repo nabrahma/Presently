@@ -1,10 +1,5 @@
-import { useState } from 'react'
-import { Check, X, Ban, Sun } from './Icons'
-import { motion } from 'motion/react'
 import { cn } from '../lib/cn'
 import { ATTENDANCE_STATUSES, STATUS_LABELS, type AttendanceStatus } from '../types'
-
-const ICONS = { present: Check, absent: X, cancelled: Ban, holiday: Sun }
 
 const FILL: Record<AttendanceStatus, string> = {
   present: 'bg-lime',
@@ -23,30 +18,30 @@ const TEXT_ON_FILL: Record<AttendanceStatus, string> = {
 interface StatusControlProps {
   value?: AttendanceStatus
   onChange: (status: AttendanceStatus) => void
+  /** The roomier version for the daily check-in. */
   daily?: boolean
   label: string
-  /** Distinguishes the sliding indicator between simultaneously mounted controls. */
+  /** Kept for callers; the fill no longer slides between options. */
   layoutId?: string
 }
 
 /**
- * Four exclusive states, one tap each.
+ * Four exclusive states, one tap each, as a segmented pill.
  *
  * The selected option is the only filled one, and each state has its own
- * fill so a day reads at a glance. Every button keeps its full-word
- * accessible name, and the fill is never the only signal: the selected
- * option is also the only one that is solid, so it still reads in greyscale.
+ * fill, so a day reads at a glance. Every option keeps its full word, and the
+ * fill is never the only signal: the selected option is also the only solid
+ * one, so it still reads in greyscale. The state changes on the tap; the
+ * light-up is only how it is shown.
  */
-export function StatusControl({ value, onChange, daily = false, label, layoutId }: StatusControlProps) {
-  const [burst, setBurst] = useState<{ status: AttendanceStatus; sequence: number }>()
+export function StatusControl({ value, onChange, daily = false, label }: StatusControlProps) {
   return (
     <div
       role="group"
       aria-label={label}
-      className={cn('@container relative flex w-full', daily ? 'gap-2' : 'border-2 border-ink p-[3px]')}
+      className={cn('@container relative flex w-full rounded-full bg-mist p-1', daily ? 'h-12' : 'h-11')}
     >
       {ATTENDANCE_STATUSES.map((status) => {
-        const Icon = ICONS[status]
         const selected = value === status
         return (
           <button
@@ -55,53 +50,18 @@ export function StatusControl({ value, onChange, daily = false, label, layoutId 
             aria-pressed={selected}
             aria-label={STATUS_LABELS[status]}
             title={STATUS_LABELS[status]}
-            onClick={() => {
-              if (value !== status && !window.matchMedia('(prefers-reduced-motion: reduce)').matches)
-                setBurst((last) => ({ status, sequence: (last?.sequence ?? 0) + 1 }))
-              onChange(status)
-            }}
+            onClick={() => onChange(status)}
             className={cn(
-              'relative text-[0.78rem] font-bold transition-colors duration-150',
-              'min-w-0 flex-1 h-11 text-[clamp(0.68rem,3.8cqi,0.86rem)]',
-              daily && 'text-[clamp(0.65rem,3.8cqi,0.89rem)] keycap h-12 hover:bg-mist @md:h-11',
-              selected ? TEXT_ON_FILL[status] : 'text-ink-muted hover:text-ink',
-              daily && !selected && 'text-ink'
+              'relative min-w-0 flex-1 rounded-full font-semibold transition-[color] duration-150',
+              'text-[clamp(0.7rem,3.6cqi,0.88rem)]',
+              selected ? TEXT_ON_FILL[status] : 'text-ink-muted hover:text-ink'
             )}
           >
-            {selected ? (
-              <motion.span
-                layoutId={layoutId ? `${layoutId}-status` : undefined}
-                className={cn('absolute inset-0', FILL[status])}
-                transition={{ type: 'spring', stiffness: 460, damping: 36 }}
-              />
-            ) : null}
-            {burst?.status === status && (
-              <svg
-                key={burst.sequence}
-                className="mark-burst"
-                viewBox="0 0 60 32"
-                shapeRendering="crispEdges"
-                aria-hidden
-                onAnimationEnd={(e) => {
-                  if (e.target === e.currentTarget) setBurst(undefined)
-                }}
-              >
-                <g fill="currentColor">
-                  <path d="M29 1h2v5h-2zM8 9h4v2H8zM48 9h4v2h-4z" />
-                  <path d="M17 2h2v2h2v2h-4zM39 4h2V2h2v4h-4z" />
-                </g>
-                <path fill="#6349d6" d="M13 1h2v2h-2zM45 1h2v2h-2zM24 6h2v2h-2zM35 6h2v2h-2z" />
-              </svg>
-            )}
-            <span
-              className={cn(
-                'relative z-10',
-                daily && 'flex flex-col items-center justify-center gap-0.5 @md:flex-row @md:gap-1.5'
-              )}
-            >
-              {daily && <Icon size={15} />}
-              {STATUS_LABELS[status]}
-            </span>
+            {/* The choice lights up as a panel of dots that merge into a
+                solid fill, and its label turns to pixels: selection is the
+                one place the interface speaks in them. */}
+            {selected ? <span key={status} aria-hidden className={cn('led-fill absolute inset-0 rounded-full', FILL[status])} /> : null}
+            <span className={cn('relative z-10', selected && 'pixel-label')}>{STATUS_LABELS[status]}</span>
           </button>
         )
       })}

@@ -34,35 +34,30 @@ It deliberately excludes institution integrations, social features, notification
 
 ## Interface
 
-Every screen is organised around three questions, in this order: where does this subject stand, how many classes are left, and how many of them can be missed. Today adds a fourth in front of them: can I skip today?
+Every screen answers the same three questions in the same order: where does this subject stand, how many classes are left, and how many of them can be missed. Today puts a fourth in front: can I skip today?
 
-**Colour means state.** One mapping, used by chips, strip cells, figures and the what-if track alike:
+**Two kinds of colour.** A subject's colour is its *identity*: its route bullet, its line, its folder, drawn from twelve route colours bright enough to carry black labels. *State* is said separately, and always the same way:
 
 | Colour | Means |
 | --- | --- |
-| Lime | Attended, safe to skip, inside the margin |
+| Lime | Attended, safe to skip, inside the margin, selected |
 | Amber | The last skip |
 | Coral | Missed, don't skip, past the margin |
-| Violet | Time off, information, the brand's second voice |
+| Violet | Days off and breaks |
 
-A subject's own colour appears only as a small square beside its name. Colour is never the only signal: verdicts carry a glyph and words, and the strip has a spoken summary.
+State colour is never alone: verdicts carry words and an arrow, routes have a spoken summary, and where a route crosses a subject-coloured folder it sits on a black inset so its colours keep their meaning.
 
-**Type.** Plus Jakarta Sans for every heading, label and sentence, in sentence case. Jersey 10, the pixel face, only for figures, where it reads like a scoreboard. Both ship with the app.
+**Type.** Archivo, one variable family: condensed and heavy for figures and display titles, normal width for headings and text. JetBrains Mono for small labels. Headings follow transit signage, a white line then a grey one. One text scale: 11, 12, 13, 14, 16 and 18 px, with card titles at 22–24 px.
 
-**Surfaces.** The night canvas holds what is read. Cream paper holds what is acted on: the check-in, forms, sheets and a subject's history. Stepped pixel corners are the only radius.
+**Pixels mean chosen or kept.** A selected option lights up as dots that merge into a solid (`led-fill`) and its label switches to Jersey 10 (`pixel-label`). A kept day grows a pixel flower; a missed one keeps a coral cross; a day off, a violet moon. The one figure a screen is about is lit on a dot-matrix panel. Nothing else is pixel art.
 
-**Components that carry the product:**
+**Surfaces.** Black canvas for what is read; cream paper for what is acted on (the check-in, forms, a subject's index card and history). A handful of cards carry a halftone dot pool and film grain; the pool always sits behind no text.
 
-- *Verdict chip.* Safe to skip, Last skip, Don't skip, Out of reach. Derived from the forecast when there is one, otherwise from the margin.
-- *Semester strip.* One cell per class: attended, missed, still needed, free to miss. Cancelled classes and holidays get no cell because they never count.
-- *Odometer.* Figures roll digit by digit to a new value. The plain number is what assistive technology reads.
-- *What-if planner.* A native range input that spends skips on the strip and shows the final figure.
+**Components that carry the product:** the route bullet and route line, the verdict pair (skips left plus an arrow), the verdict chip, the dot-matrix figure, the pixel sprite, the semester garden, and the what-if planner.
 
-**Motion.** Animate the figure that changed, only when it changed. Durations stay under 300 ms for state changes, with `cubic-bezier(0.23, 1, 0.32, 1)` and zero-bounce springs. The one-off flourishes (Today's answer rolling in, the strip filling in) play once, not on every visit. Reduced motion is honoured in CSS and through `MotionConfig`, and nothing is communicated by motion alone.
+**Motion.** Animate the figure that changed, only when it changed. State changes stay under 350 ms with `cubic-bezier(0.23, 1, 0.32, 1)` and zero-bounce springs. Routes draw and figures roll in once per session, not on every visit. Reduced motion is honoured in CSS and through `MotionConfig`, and nothing is communicated by motion alone.
 
-The shell pins itself to the viewport with exactly one scroll region inside it.
-The page itself never scrolls, which removes the rubber-band bounce that gives a
-PWA away.
+**One screen at a time.** On a desktop every main screen fits the window: panels scroll inside themselves, and nothing waits below the fold. The floating top bar and phone dock blur what passes under them instead of cutting it off with a hard edge.
 
 ## Widths and pointers
 

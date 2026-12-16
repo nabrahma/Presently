@@ -1,96 +1,93 @@
 import { Suspense, useEffect, useRef } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { motion } from 'motion/react'
-import { CircleSlash, GraduationCap } from './Icons'
-import { BrandMark } from './Artwork'
+import { CalendarDays, CircleSlash, Layers, Sun, UserRound } from './Icons'
+import { LogoMark } from './Pixel'
 import { Booting } from './Booting'
 import { cn } from '../lib/cn'
 import { useStore } from '../lib/store'
 
-// Keep the tab glyphs on the same 16px grid as the checkmark.
 const NAV = [
-  { to: '/', label: 'Today', end: true, icon: 'M7 1h2v2h2v2h2v2h2v2h-2v6H9v-5H7v5H3V9H1V7h2V5h2V3h2Z' },
-  { to: '/subjects', label: 'Subjects', end: false, icon: 'M1 2h5v1h1v11H6v-1H1ZM15 2h-5v1H9v11h1v-1h5Z' },
-  {
-    to: '/calendar',
-    label: 'Calendar',
-    end: false,
-    icon: 'M1 3h3V1h2v2h4V1h2v2h3v12H1Zm2 4v6h10V7Zm2 2h2v2H5Zm4 0h2v2H9Z'
-  },
-  {
-    to: '/settings',
-    label: 'Settings',
-    end: false,
-    icon: 'M6 1h4v2h3v3h2v4h-2v3h-3v2H6v-2H3v-3H1V6h2V3h3Zm0 5v4h4V6Z'
-  }
+  { to: '/', label: 'Today', end: true, Icon: Sun },
+  { to: '/subjects', label: 'Subjects', end: false, Icon: Layers },
+  { to: '/calendar', label: 'Calendar', end: false, Icon: CalendarDays },
+  { to: '/settings', label: 'Settings', end: false, Icon: UserRound }
 ]
 
-/** One set of navigation links moves between the desktop header and phone dock. */
+/**
+ * The frame every signed-in screen sits in. One set of navigation links: a
+ * floating pill at the bottom of a phone, the same pill in the top bar of a
+ * wider screen. The content between is the only thing that scrolls, and on a
+ * desktop the screens size themselves to it, so nothing needs scrolling to be
+ * seen at once.
+ */
 export function Shell() {
   const location = useLocation()
   const { online, syncing, pendingCount, isDemo, profile } = useStore()
   const scrollRef = useRef<HTMLElement>(null)
 
   // A persistent scroll container keeps its offset, so without this, arriving
-  // at a new screen already scrolled halfway down is the default. Assigning
-  // scrollTop is an instant jump, which is what a navigation should be.
+  // at a new screen already scrolled halfway down is the default.
   useEffect(() => {
     if (scrollRef.current) scrollRef.current.scrollTop = 0
   }, [location.pathname])
 
   return (
-    <div className="app-shell flex h-full w-full flex-col">
-      <div className="mx-auto flex w-full max-w-[96rem] shrink-0 items-center justify-between px-5 pt-[max(0.55rem,env(safe-area-inset-top))] pb-1 md:px-8 md:py-4 lg:py-5">
-        <NavLink to="/" className="text-[1.75rem] lg:text-[2.25rem]" aria-label="Presently, go to today">
-          <Wordmark size="inherit" />
-        </NavLink>
-        <div className="flex items-center gap-3">
-          <StatusFlag online={online} syncing={syncing} pending={pendingCount} demo={isDemo} />
-          {profile && (
-            <span className="hidden items-center gap-2 text-sm font-semibold text-snow-muted lg:flex">
-              <GraduationCap size={18} /> Sem {profile.semester}
-            </span>
-          )}
+    <div className="app-shell relative flex h-full w-full flex-col">
+      {/* The top bar floats; what scrolls under it is blurred, not cut. */}
+      <div className="absolute inset-x-0 top-0 z-20">
+        <div
+          aria-hidden
+          className="edge-blur top-0 h-[calc(100%+0.75rem)]"
+          style={{ '--edge-direction': 'to bottom' } as React.CSSProperties}
+        />
+        <div className="relative mx-auto flex w-full max-w-[110rem] items-center justify-between gap-4 px-5 pt-[max(0.7rem,env(safe-area-inset-top))] pb-2 md:px-8 md:py-4">
+          <NavLink to="/" aria-label="Presently, go to today">
+            <Wordmark />
+          </NavLink>
+          <div className="flex items-center gap-2">
+            <StatusFlag online={online} syncing={syncing} pending={pendingCount} demo={isDemo} />
+            {profile ? (
+              <span className="hidden h-9 items-center rounded-full border border-night-line px-3.5 font-mono text-[0.75rem] text-snow-muted uppercase lg:flex">
+                Sem {profile.semester} · {profile.branch}
+              </span>
+            ) : null}
+          </div>
         </div>
       </div>
 
       <nav
         aria-label="Sections"
-        className="order-last z-10 shrink-0 px-3 pt-1.5 pb-[max(0.45rem,var(--safe-bottom))] md:absolute md:top-3 lg:top-4 md:left-1/2 md:-translate-x-1/2 md:p-0"
+        className="absolute inset-x-0 bottom-0 z-20 order-last shrink-0 px-4 pt-1.5 pb-[max(0.6rem,var(--safe-bottom))] md:top-3.5 md:right-auto md:bottom-auto md:left-1/2 md:-translate-x-1/2 md:p-0"
       >
-        <div className="mx-auto flex max-w-md items-center gap-1 border-2 border-night-line bg-night-raised p-1 md:max-w-none">
-          {NAV.map(({ to, label, icon, end }) => (
+        <div aria-hidden className="edge-blur bottom-0 h-[calc(100%+2.5rem)] md:hidden" />
+        <div className="relative mx-auto flex max-w-sm items-center gap-1 rounded-full border border-night-line bg-night-raised/80 p-1.5 backdrop-blur-xl md:max-w-none">
+          {NAV.map(({ to, label, Icon, end }) => (
             <NavLink
               key={to}
               to={to}
               end={end}
               className={({ isActive }) =>
                 cn(
-                  'relative flex h-12 flex-1 flex-col items-center justify-center gap-1',
-                  'text-[0.67rem] font-bold tracking-[-0.01em] transition-colors',
-                  'md:h-10 md:flex-none md:flex-row md:gap-1.5 md:px-2.5 lg:gap-2 md:text-[0.86rem] lg:px-5',
+                  'relative flex h-11 flex-1 items-center justify-center gap-2 rounded-full text-[0.8125rem] font-semibold transition-colors duration-150',
+                  'md:h-10 md:flex-none md:px-4',
                   isActive ? 'text-night' : 'text-snow-muted hover:text-snow'
                 )
               }
             >
               {({ isActive }) => (
                 <>
-                  {isActive && (
+                  {isActive ? (
                     <motion.span
                       layoutId="dock-active"
-                      className="absolute inset-0 bg-lime shadow-[inset_0_-3px_#79c937]"
-                      transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                      className="absolute inset-0 rounded-full bg-lime"
+                      transition={{ type: 'spring', duration: 0.4, bounce: 0 }}
                     />
-                  )}
-                  <svg
-                    aria-hidden
-                    viewBox="0 0 16 16"
-                    shapeRendering="crispEdges"
-                    className="relative z-10 size-4 shrink-0 fill-current"
-                  >
-                    <path fillRule="evenodd" d={icon} />
-                  </svg>
-                  <span className="relative z-10">{label}</span>
+                  ) : null}
+                  <Icon size={17} strokeWidth={2.2} className="relative z-10 shrink-0" />
+                  <span className={cn('relative z-10', isActive ? 'pixel-label' : 'sr-only md:not-sr-only')}>
+                    {label}
+                  </span>
                 </>
               )}
             </NavLink>
@@ -98,31 +95,28 @@ export function Shell() {
         </div>
       </nav>
 
-      <main ref={scrollRef} className="scroll-region min-h-0 flex-1 px-3 md:px-8">
-        <div className="shell-content mx-auto w-full max-w-[38rem] md:max-w-[92rem] md:border-t md:border-night-line md:pt-3">
+      <main
+        ref={scrollRef}
+        className="scroll-region min-h-0 flex-1 px-3 pt-[calc(max(0.7rem,env(safe-area-inset-top))+4.25rem)] pb-[calc(max(0.6rem,var(--safe-bottom))+4.75rem)] md:px-8 md:pt-[5.5rem] md:pb-0"
+      >
+        <div className="shell-content mx-auto flex min-h-full w-full max-w-[38rem] flex-col pb-3 md:max-w-[110rem] md:pb-6 lg:h-full">
           <Suspense fallback={<Booting />}>
-            <div className="route-body" key={location.pathname}>
+            <div className="route-body flex flex-1 flex-col lg:min-h-0" key={location.pathname}>
               <Outlet />
             </div>
           </Suspense>
-          {/* Clears the dock so the last row is never trapped behind it. */}
-          <div aria-hidden className="h-0 md:h-4" />
         </div>
       </main>
     </div>
   )
 }
 
+/** The name and mark, wherever the brand appears. */
 export function Wordmark({ size = 'md' }: { size?: 'md' | 'lg' | 'inherit' }) {
   return (
-    <span
-      className={cn(
-        'inline-flex items-center gap-[0.22em] font-poster uppercase leading-none text-snow [&>svg]:size-[.88em]',
-        size === 'lg' ? 'text-[2.25rem]' : size === 'md' && 'text-[1.85rem]'
-      )}
-    >
-      <BrandMark />
-      Presently
+    <span className="inline-flex items-center">
+      <LogoMark className={size === 'lg' ? 'size-11' : 'size-10'} />
+      <span className="sr-only">Presently</span>
     </span>
   )
 }
@@ -138,12 +132,13 @@ function StatusFlag({
   pending: number
   demo: boolean
 }) {
-  const flag = 'flex h-8 items-center gap-1.5 border border-night-line px-3 text-[0.78rem] font-semibold text-snow'
+  const flag =
+    'flex h-9 items-center gap-2 rounded-full border border-night-line px-3.5 font-mono text-[0.75rem] text-snow-muted uppercase'
 
   if (demo) {
     return (
       <span className={flag}>
-        <span aria-hidden className="h-1.5 w-1.5 bg-violet" />
+        <span aria-hidden className="size-2 rounded-full bg-violet" />
         Demo
       </span>
     )
@@ -151,7 +146,7 @@ function StatusFlag({
   if (!online) {
     return (
       <span className={flag}>
-        <CircleSlash size={12} />
+        <CircleSlash size={13} />
         Offline
       </span>
     )
@@ -161,7 +156,7 @@ function StatusFlag({
       <span className={flag}>
         <motion.span
           aria-hidden
-          className="h-1.5 w-1.5 bg-lime"
+          className="size-2 rounded-full bg-lime"
           animate={{ opacity: [1, 0.25, 1] }}
           transition={{ duration: 1.4, repeat: Infinity, ease: 'easeInOut' }}
         />

@@ -207,7 +207,8 @@ describe('settings, semesters', () => {
     await userEvent.setup().click(within(dialog).getByRole('button', { name: 'Add semester' }))
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    expect(await screen.findByText('Semester 5')).toBeTruthy()
+    // In the list, and again over the timeline of the running semester.
+    expect((await screen.findAllByText('Semester 5')).length).toBeGreaterThan(0)
     expect(stored().profile.terms).toEqual([
       expect.objectContaining({ label: 'Semester 5', start: shiftKey(today, -100), end: shiftKey(today, -2) })
     ])

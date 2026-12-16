@@ -30,10 +30,10 @@ export function Stamp({
   return (
     <div
       aria-hidden
-      className={cn('pixel-panel relative shrink-0 bg-night p-1', className)}
+      className={cn('panel relative shrink-0 bg-night p-1', className)}
       style={{ width: size, height: size }}
     >
-      <span className={cn('pixel-card flex size-full flex-col items-center justify-center gap-1', TONE[tone])}>
+      <span className={cn('tile flex size-full flex-col items-center justify-center gap-1', TONE[tone])}>
         <span
           className={cn(
             'grid place-items-center [&>svg]:size-full',

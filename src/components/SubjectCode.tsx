@@ -2,7 +2,7 @@ import { memo } from 'react'
 import type { Subject } from '../types'
 
 // A 5 × 7 alphabet. The five low bits of each number form one row.
-const letters: Record<string, number[]> = {
+export const GLYPH_ROWS: Record<string, number[]> = {
   A: [14, 31, 27, 27, 31, 27, 27],
   B: [30, 27, 27, 30, 27, 27, 30],
   C: [15, 31, 24, 24, 24, 31, 15],
@@ -40,7 +40,12 @@ const letters: Record<string, number[]> = {
   8: [14, 27, 27, 14, 27, 27, 14],
   9: [14, 31, 27, 15, 3, 31, 30],
   '-': [0, 0, 0, 14, 14, 0, 0],
-  '+': [0, 4, 4, 31, 4, 4, 0]
+  '+': [0, 4, 4, 31, 4, 4, 0],
+  '/': [1, 1, 2, 4, 8, 16, 16],
+  '.': [0, 0, 0, 0, 0, 12, 12],
+  '%': [24, 25, 2, 4, 8, 19, 3],
+  ':': [0, 12, 12, 0, 12, 12, 0],
+  ' ': [0, 0, 0, 0, 0, 0, 0]
 }
 
 function trace(rows: number[]) {
@@ -53,7 +58,7 @@ function trace(rows: number[]) {
   return path
 }
 
-const glyphs = new Map(Object.entries(letters).map(([char, rows]) => [char, trace(rows)]))
+const glyphs = new Map(Object.entries(GLYPH_ROWS).map(([char, rows]) => [char, trace(rows)]))
 
 export function abbreviation({ code, name }: Pick<Subject, 'code' | 'name'>) {
   const words = name.toUpperCase().match(/[\p{L}\p{N}]+/gu) ?? []

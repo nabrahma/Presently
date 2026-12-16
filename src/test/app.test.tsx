@@ -224,7 +224,7 @@ describe('dialogs', () => {
   it('opens the subject sheet from the add button', async () => {
     const user = await completeSetup(false)
 
-    await user.click(screen.getByRole('link', { name: /subjects/i }))
+    await user.click(within(screen.getByRole('navigation')).getByRole('link', { name: /subjects/i }))
     await user.click(await screen.findByRole('button', { name: /add a subject/i }))
 
     expect(await screen.findByRole('dialog')).toBeTruthy()
@@ -292,8 +292,8 @@ describe('today summary', () => {
     const user = userEvent.setup()
     mount('/subjects')
     await user.click(await screen.findByRole('link', { name: /^DSA/ }))
-    expect(await screen.findByRole('heading', { name: 'DSA' })).toBeTruthy()
-    expect(screen.getByText(/history · 21/i)).toBeTruthy()
+    expect(await screen.findByText(/history · 21/i)).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'DSA', level: 1 })).toBeTruthy()
   })
 
   it('lists the semester worst first, with no pooled percentage', async () => {
@@ -306,7 +306,8 @@ describe('today summary', () => {
       .getAllByRole('link')
       .filter((link) => link.getAttribute('href')?.startsWith('/subjects/'))
     // MA201 is the one below target, so it leads.
-    expect(rows[0].textContent).toMatch(/^MA201/)
+    expect(rows[0].textContent).toContain('MA201')
+    expect(rows[0].textContent).not.toContain('DSA')
     expect(rows[0].textContent).toContain('Attend next 8')
     expect(screen.queryByText('Overall')).toBeNull()
     expect(screen.queryByText('78.4')).toBeNull()
@@ -318,8 +319,8 @@ describe('today summary', () => {
     await onTodayScreen()
 
     const semester = screen.getByRole('heading', { name: 'Your semester' }).closest('section')!
-    expect(within(semester).getByText((_, node) => node?.textContent === '3 spare right now')).toBeTruthy()
-    expect(within(semester).getByText((_, node) => node?.textContent === '2 spare right now')).toBeTruthy()
+    expect(within(semester).getAllByText((_, node) => node?.textContent === '3 spare right now').length).toBeGreaterThan(0)
+    expect(within(semester).getAllByText((_, node) => node?.textContent === '2 spare right now').length).toBeGreaterThan(0)
     // 3 + 2 would promise five skips that no single subject could afford.
     expect(within(semester).queryByText((_, node) => node?.textContent === '5 spare right now')).toBeNull()
   })
@@ -335,7 +336,7 @@ describe('today summary', () => {
     // 10/16 needs (10 + n) / (16 + n) ≥ 75%, so 8 in a row.
     expect(screen.getByText(/MA201 needs the next 8 classes/)).toBeTruthy()
 
-    const checkIn = screen.getByRole('heading', { name: 'Check in' }).closest('section')!
+    const checkIn = screen.getByRole('heading', { name: /^Check in/ }).closest('section')!
     expect(within(checkIn).getByText('3 spare')).toBeTruthy()
     expect(within(checkIn).getByText('2 spare')).toBeTruthy()
     expect(within(checkIn).getByText('attend next 8')).toBeTruthy()

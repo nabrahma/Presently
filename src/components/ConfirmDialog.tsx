@@ -51,7 +51,7 @@ export function ConfirmDialog({
 
   return (
     <Sheet open={open} onClose={onCancel} title={title}>
-      <p className="text-[0.92rem] leading-relaxed text-ink-muted">{description}</p>
+      <p className="text-[1rem] leading-relaxed text-ink-muted">{description}</p>
 
       {requirePhrase ? (
         <div className="mt-6">

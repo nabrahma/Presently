@@ -1,52 +1,66 @@
-@import '@fontsource-variable/plus-jakarta-sans';
+@import '@fontsource-variable/archivo/wdth.css';
+@import '@fontsource-variable/jetbrains-mono';
 @import '@fontsource/jersey-10/latin-400.css';
 @import 'tailwindcss';
 @import './components/effects.css';
 
-/* The night canvas, cream working surface and accents are shared by every route. */
+/*
+  Transit map on a black page.
+
+  Each subject is a line on a map: a coloured route bullet, and a route that
+  runs from the first class of the semester to the last. The colour of a line
+  is its identity; whether it is safe is said by a separate signal, the lime,
+  amber or coral of a verdict, always with words or a glyph beside it.
+
+  One family, Archivo, does three jobs through its width axis: condensed and
+  heavy for figures and display titles, normal width for headings and text.
+  A mono sets the small labels, like the stamp on an index card. The pixel
+  face is an accent: the wordmark and the mascot, nothing else.
+*/
 @theme {
+  --font-sans: 'Archivo Variable', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, 'SFMono-Regular', monospace;
   --font-poster: 'Jersey 10', monospace;
-  --font-sans: 'Plus Jakarta Sans Variable', ui-sans-serif, system-ui, -apple-system, sans-serif;
 
-  /* Night: the canvas and everything that sits directly on it. */
-  --color-night: #0c0c0d;
-  --color-night-raised: #1a1a1b;
-  --color-night-line: #363637;
-  --color-snow: #faf8eb;
-  --color-snow-muted: #c5c4bd;
-  --color-snow-faint: #a4a39d;
+  /* Night: the canvas and everything read on it. */
+  --color-night: #000000;
+  --color-night-raised: #141414;
+  --color-night-high: #1e1e1e;
+  --color-night-line: #2a2a2a;
+  --color-snow: #f4f2ec;
+  --color-snow-muted: #a3a29d;
+  --color-snow-faint: #6f6e6a;
 
-  /* Paper: the cream working surface. */
-  --color-paper: #faf8eb;
-  --color-mist: #eeecdf;
-  --color-ink: #0b0b0d;
-  --color-ink-muted: #51514e;
-  --color-ink-faint: #6f6e68;
-  --color-line: #d6d4c9;
-  --color-line-strong: #aaa89e;
+  /* Paper: the index card, for what is acted on. */
+  --color-paper: #f3efe6;
+  --color-mist: #e6e0d2;
+  --color-ink: #0d0d0d;
+  --color-ink-muted: #57534a;
+  --color-ink-faint: #7f7a6f;
+  --color-line: #d8d1c2;
+  --color-line-strong: #b4ad9d;
 
-  /*
-    Accents. Each has a fill, a wash for quiet backgrounds, and a deep shade
-    for text on paper, where the bright fills alone are too pale to read.
-  */
-  --color-lime: #abfb58;
-  --color-lime-wash: #e3fbe7;
-  --color-lime-deep: #286529;
+  /* State. Fill, a wash for quiet backgrounds, and a deep shade for text on paper. */
+  --color-lime: #c6f135;
+  --color-lime-wash: #ecf9c4;
+  --color-lime-deep: #3d6400;
 
-  --color-violet: #afa1ff;
-  --color-violet-wash: #ececfe;
-  --color-violet-deep: #4646d2;
+  --color-amber: #ffcb2e;
+  --color-amber-deep: #855d00;
 
-  --color-coral: #ff785e;
-  --color-coral-wash: #ffebe6;
-  --color-coral-deep: #b12e13;
+  --color-coral: #ff5a3d;
+  --color-coral-wash: #ffe2db;
+  --color-coral-deep: #b3260c;
 
-  --color-amber: #f6b43f;
-  --color-amber-deep: #94600a;
+  --color-violet: #b9a7ff;
+  --color-violet-wash: #ece7ff;
+  --color-violet-deep: #4a35c9;
+
+  --radius-panel: 1.75rem;
+  --radius-tile: 1.25rem;
 
   --ease-ios: cubic-bezier(0.32, 0.72, 0, 1);
-  /* A strong ease-out for anything that enters or changes state. The stock
-     curve starts too slowly to feel like a response to a tap. */
+  /* A strong ease-out for anything that enters or changes state. */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
@@ -96,10 +110,8 @@
 
   /*
     Touch-only behaviour, keyed on the pointer rather than the screen size.
-
-    Suppressing selection and long-press menus is what stops a phone from
-    feeling like a web page, but on a desktop it breaks the ordinary
-    expectation that text can be selected and copied.
+    Suppressing selection stops a phone from feeling like a web page, but on a
+    desktop it breaks the expectation that text can be selected and copied.
   */
   @media (pointer: coarse) {
     body {
@@ -129,7 +141,6 @@
     touch-action: manipulation;
   }
 
-  /* A pointer can hit smaller targets, so rows may respond to hover. */
   @media (hover: hover) {
     .hover-row:hover {
       background-color: var(--color-mist);
@@ -137,8 +148,12 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-violet);
+    outline: 2px solid var(--color-lime);
     outline-offset: 2px;
+  }
+
+  .paper :focus-visible {
+    outline-color: var(--color-violet-deep);
   }
 
   input,
@@ -160,8 +175,8 @@
   }
 
   ::selection {
-    background: var(--color-violet);
-    color: var(--color-snow);
+    background: var(--color-lime);
+    color: var(--color-night);
   }
 
   .scroll-region {
@@ -188,14 +203,9 @@
       scrollbar-color: var(--color-night-line) transparent;
     }
 
-    .scroll-region::-webkit-scrollbar {
-      width: 10px;
-    }
-
-    .scroll-region::-webkit-scrollbar-thumb {
-      border: 3px solid transparent;
-      background-clip: content-box;
-      background-color: var(--color-night-line);
+    .paper .scroll-region,
+    .paper.scroll-region {
+      scrollbar-color: var(--color-line-strong) transparent;
     }
   }
 }
@@ -210,72 +220,44 @@
     color-scheme: light;
   }
 
-  /*
-    Headings speak in sentence case, in the same family as everything else.
-    The pixel face is kept for one job, the figures, where it reads as a
-    scoreboard; set as every heading in capitals it shouted over the numbers
-    it was meant to frame.
-  */
+  /* Surfaces. One radius for a panel, a smaller one for a tile inside it. */
+  .panel {
+    @apply rounded-panel;
+  }
+
+  .tile {
+    @apply rounded-tile;
+  }
+
+  .sheet-surface {
+    border-radius: var(--radius-panel) var(--radius-panel) 0 0;
+  }
+
+  /* Headings: heavy, tight, sentence case, like station signage. */
   .poster {
-    @apply font-sans leading-[1.02] font-extrabold tracking-[-0.035em] text-balance;
+    @apply font-sans leading-[0.98] font-extrabold tracking-[-0.035em] text-balance;
   }
 
-  .overview {
-    --color-ink-faint: #343047;
-    --color-ink-muted: #2d2740;
-    --color-line: rgb(0 0 0 / 0.3);
-  }
-
-  input[type='date'] {
-    min-width: 0;
-  }
-
-  /* Stepped corners stay on a whole-pixel grid, even on fluid cards. */
-  .pixel-panel,
-  .pixel-card,
-  .pixel-drawer,
-  .auth-card::before {
-    --step: 6px;
-    --end: var(--step);
-    clip-path: polygon(
-      0 calc(2 * var(--step)),
-      var(--step) calc(2 * var(--step)),
-      var(--step) var(--step),
-      calc(2 * var(--step)) var(--step),
-      calc(2 * var(--step)) 0,
-      calc(100% - 2 * var(--step)) 0,
-      calc(100% - 2 * var(--step)) var(--step),
-      calc(100% - var(--step)) var(--step),
-      calc(100% - var(--step)) calc(2 * var(--step)),
-      100% calc(2 * var(--step)),
-      100% calc(100% - 2 * var(--end)),
-      calc(100% - var(--end)) calc(100% - 2 * var(--end)),
-      calc(100% - var(--end)) calc(100% - var(--end)),
-      calc(100% - 2 * var(--end)) calc(100% - var(--end)),
-      calc(100% - 2 * var(--end)) 100%,
-      calc(2 * var(--end)) 100%,
-      calc(2 * var(--end)) calc(100% - var(--end)),
-      var(--end) calc(100% - var(--end)),
-      var(--end) calc(100% - 2 * var(--end)),
-      0 calc(100% - 2 * var(--end))
-    );
-  }
-
-  .pixel-card {
-    --step: 4px;
-  }
-  .pixel-drawer {
-    --end: 0px;
-  }
-  .pixel-card:focus-visible {
-    outline-offset: -6px;
-    outline-color: currentColor;
-  }
-
-  /* Squared caps keep the numerals readable even in compact summaries. */
+  /* Display titles and every figure: the condensed cut, so big numbers fit. */
+  .display,
   .figure,
   .readout {
-    @apply font-poster leading-[0.88] font-normal tabular-nums;
+    font-stretch: 62%;
+    @apply font-sans leading-[0.86] font-extrabold tabular-nums;
+  }
+
+  .display {
+    @apply tracking-[-0.01em] uppercase;
+  }
+
+  .figure,
+  .readout {
+    @apply tracking-[-0.02em];
+  }
+
+  /* The small stamped labels of an index card. */
+  .mono-label {
+    @apply font-mono text-[0.68rem] leading-none font-medium tracking-[0.06em] uppercase;
   }
 
   .caption,
@@ -283,13 +265,18 @@
     @apply text-[0.8rem] leading-tight font-normal text-ink-muted;
   }
 
-  /* Use upright, bold field labels to distinguish them from hints. */
   .field-label {
-    @apply mb-2 block text-[0.85rem] leading-tight font-bold text-ink;
+    @apply mb-2 block text-[0.85rem] leading-tight font-semibold text-ink;
   }
 
-  /* Buttons share geometry; Tailwind v4 cannot @apply one custom class into
-     another, so the base is a single selector list. */
+  input[type='date'] {
+    min-width: 0;
+  }
+
+  /*
+    Buttons are pills. They sink slightly when pressed, which is the only
+    motion a control this frequent is allowed.
+  */
   .btn,
   .btn-primary,
   .btn-secondary,
@@ -297,26 +284,38 @@
   .btn-lime,
   .btn-light,
   .btn-outline-light {
-    @apply inline-flex h-13 items-center justify-center gap-2 px-6 text-[0.92rem]
-           font-semibold tracking-[-0.01em] whitespace-nowrap transition-[background-color,color,border-color,opacity,transform]
-           duration-150 select-none disabled:pointer-events-none disabled:opacity-40;
+    @apply inline-flex h-12 items-center justify-center gap-2 rounded-full px-6 text-[0.95rem]
+           font-semibold tracking-[-0.01em] whitespace-nowrap select-none
+           transition-[background-color,color,border-color,opacity,scale] duration-150 ease-out
+           disabled:pointer-events-none disabled:opacity-40;
+  }
+
+  .btn:not(:disabled):active,
+  .btn-primary:not(:disabled):active,
+  .btn-secondary:not(:disabled):active,
+  .btn-danger:not(:disabled):active,
+  .btn-lime:not(:disabled):active,
+  .btn-light:not(:disabled):active,
+  .btn-outline-light:not(:disabled):active,
+  .keycap:not(:disabled):active {
+    scale: 0.97;
   }
 
   /* On paper. */
   .btn-primary {
-    @apply bg-ink text-snow hover:bg-[#29292a];
+    @apply bg-ink text-snow hover:bg-[#2a2a2a];
   }
 
   .btn-secondary {
-    @apply border-2 border-ink text-ink hover:bg-mist;
+    @apply border-[1.5px] border-ink/80 text-ink hover:bg-mist;
   }
 
   .btn-danger {
-    @apply border-2 border-coral text-coral-deep;
+    @apply border-[1.5px] border-coral-deep text-coral-deep hover:bg-coral-wash;
   }
 
   .btn-lime {
-    @apply bg-lime text-night;
+    @apply bg-lime text-night hover:brightness-105;
   }
 
   /* On night. */
@@ -325,7 +324,12 @@
   }
 
   .btn-outline-light {
-    @apply border-2 border-snow text-snow;
+    @apply border-[1.5px] border-snow/35 text-snow hover:border-snow/70;
+  }
+
+  /* A small round or pill control: month arrows, the edit button. */
+  .keycap {
+    @apply rounded-full border-[1.5px] border-current/25 transition-[background-color,color,border-color,scale] duration-150;
   }
 
   /*
@@ -333,55 +337,22 @@
     smaller makes the whole layout lurch the moment a field is tapped.
   */
   .field {
-    @apply h-13 w-full border-2 border-line-strong bg-white/50 px-4 text-[16px] text-ink
-           transition-colors placeholder:text-ink-faint focus:border-ink focus:bg-paper focus:outline-none focus:shadow-[3px_3px_0_var(--color-violet)];
+    @apply h-13 w-full rounded-2xl border-[1.5px] border-line bg-white/60 px-4 text-[16px] text-ink
+           transition-[border-color,background-color] duration-150 placeholder:text-ink-faint
+           focus:border-ink focus:bg-white focus:outline-none;
   }
 
   /* Small tag for a state: "Now", "Official", "Estimate". */
   .chip {
-    @apply inline-flex h-6 shrink-0 items-center px-2.5 text-[0.68rem] leading-none font-bold
-           tracking-[0.02em];
-  }
-
-  .keycap,
-  .btn-secondary,
-  .btn-danger,
-  .btn-lime,
-  .auth-demo {
-    border: 2px solid var(--color-ink);
-    box-shadow: 2px 2px 0 var(--color-ink);
-  }
-
-  .btn-danger {
-    border-color: var(--color-coral-deep);
-    box-shadow: 2px 2px 0 var(--color-coral-deep);
-  }
-  .btn-primary {
-    box-shadow: 3px 3px 0 var(--color-violet);
-  }
-  .btn-light,
-  .btn-outline-light {
-    box-shadow: 2px 2px 0 var(--color-snow);
-  }
-  .keycap:active,
-  .keycap[aria-pressed='true'],
-  .btn-primary:active,
-  .btn-secondary:active,
-  .btn-danger:active,
-  .btn-light:active,
-  .btn-outline-light:active,
-  .btn-lime:active,
-  .auth-demo:active {
-    translate: 2px 2px;
-    box-shadow: none;
+    @apply inline-flex h-6 shrink-0 items-center rounded-full px-2.5 text-[0.7rem] leading-none font-semibold;
   }
 
   @media (width < 25rem) {
     .btn-primary,
     .btn-secondary,
     .btn-danger {
-      padding-inline: 0.9rem;
-      font-size: 0.85rem;
+      padding-inline: 1rem;
+      font-size: 0.88rem;
     }
   }
 }
@@ -393,37 +364,12 @@
   height: 1em;
   line-height: 1em;
   overflow: hidden;
-  mask-image: linear-gradient(transparent, #000 14%, #000 86%, transparent);
+  mask-image: linear-gradient(transparent, #000 12%, #000 88%, transparent);
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  /* A strip cell whose state just changed: a mark landing, a what-if spend. */
-  .strip-cell-pop {
-    animation: cell-pop 0.32s var(--ease-out);
-  }
-  /* The strip filling in, once, on the screen that is about it. */
-  .strip-cell-in {
-    animation: cell-in 0.36s var(--ease-out) backwards;
-  }
-  @keyframes cell-pop {
-    0% {
-      scale: 0.35;
-    }
-    55% {
-      scale: 1.25;
-    }
-  }
-  @keyframes cell-in {
-    from {
-      scale: 0.4;
-      opacity: 0;
-    }
-  }
-}
-
-/* The what-if slider: a square thumb on a track that fills as skips are spent. */
+/* The what-if slider: a round thumb on a track that fills as skips are spent. */
 .what-if-range {
-  --thumb: 1.5rem;
+  --thumb: 1.75rem;
   appearance: none;
   height: var(--thumb);
   background: transparent;
@@ -431,32 +377,35 @@
   touch-action: pan-y;
 }
 .what-if-range::-webkit-slider-runnable-track {
-  height: 8px;
+  height: 6px;
+  border-radius: 999px;
   background: linear-gradient(to right, var(--track-fill) var(--fill), var(--color-night-line) var(--fill));
 }
 .what-if-range::-moz-range-track {
-  height: 8px;
+  height: 6px;
+  border-radius: 999px;
   background: linear-gradient(to right, var(--track-fill) var(--fill), var(--color-night-line) var(--fill));
 }
 .what-if-range::-webkit-slider-thumb {
   appearance: none;
   width: var(--thumb);
   height: var(--thumb);
-  margin-top: calc(4px - var(--thumb) / 2);
+  margin-top: calc(3px - var(--thumb) / 2);
+  border-radius: 999px;
   background: var(--color-snow);
-  box-shadow: 3px 3px 0 var(--track-fill);
+  box-shadow: 0 0 0 5px var(--track-fill);
   transition: scale 0.15s var(--ease-out);
 }
 .what-if-range::-moz-range-thumb {
   width: var(--thumb);
   height: var(--thumb);
   border: 0;
-  border-radius: 0;
+  border-radius: 999px;
   background: var(--color-snow);
-  box-shadow: 3px 3px 0 var(--track-fill);
+  box-shadow: 0 0 0 5px var(--track-fill);
 }
 .what-if-range:active::-webkit-slider-thumb {
-  scale: 1.12;
+  scale: 1.1;
 }
 .what-if-range.is-safe {
   --track-fill: var(--color-lime);
@@ -465,7 +414,7 @@
   --track-fill: var(--color-coral);
 }
 
-/* Discrete 2-second loop. Both stars stay still with reduced motion. */
+/* The mascot's sparkle: a discrete 2-second loop, still with reduced motion. */
 .pixel-star {
   visibility: hidden;
 }
@@ -505,8 +454,7 @@
   }
 }
 
-/* Used by the desktop dialog. Defined once here rather than injected as a
-   style tag by every sheet that happens to be mounted. */
+/* Used by the desktop dialog. */
 @keyframes overlay-in {
   from {
     opacity: 0;
@@ -519,7 +467,7 @@
 @keyframes dialog-in {
   from {
     opacity: 0;
-    transform: translate(-50%, -46%) scale(0.97);
+    transform: translate(-50%, -48%) scale(0.98);
   }
   to {
     opacity: 1;

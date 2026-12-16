@@ -96,19 +96,23 @@ export const WEEKDAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
  * Subject colours are used as small identifying marks rather than fills, so the
  * set favours hues that stay distinguishable against both themes.
  */
+/**
+ * Route colours, after a transit map: bright enough to carry a black label,
+ * distinct enough to tell lines apart at a glance.
+ */
 export const SUBJECT_COLORS = [
-  '#e2503a',
-  '#e08a1e',
-  '#c9a227',
-  '#5c9e31',
-  '#1f8a4c',
-  '#0f9b8e',
-  '#2b7fd4',
-  '#4f5bd5',
-  '#7c4dcc',
-  '#b3439b',
-  '#d43f6f',
-  '#7a6a58'
+  '#ff5a3d',
+  '#ff8a1f',
+  '#ffcb2e',
+  '#c6f135',
+  '#33c46b',
+  '#2ec4b6',
+  '#6fd3ff',
+  '#4f8bff',
+  '#9b7bff',
+  '#f59ad8',
+  '#c08a52',
+  '#a9adb3'
 ]
 
 export const BRANCHES = [

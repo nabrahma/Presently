@@ -3,6 +3,7 @@ import type { AttendanceStats } from '../lib/attendanceMath'
 import { cn } from '../lib/cn'
 import { finalPercentage, type Forecast } from '../lib/forecast'
 import { Odometer } from './Odometer'
+import { Halftone } from './Pixel'
 
 /**
  * "If I skip this many of what's left, where do I finish?"
@@ -37,27 +38,35 @@ export function WhatIf({
 
   const presets: [string, number][] = [
     ['None', 0],
-    ...(canSkip !== null && canSkip > 0 && canSkip < remaining ? ([['Most I can', canSkip]] as [string, number][]) : []),
+    ...(canSkip !== null && canSkip > 0 && canSkip < remaining ? ([['Max', canSkip]] as [string, number][]) : []),
     ['All', remaining]
   ]
 
   return (
-    <section aria-labelledby={`${id}-title`} className="pixel-panel bg-night-raised px-4 py-5 md:px-6">
+    <section
+      aria-labelledby={`${id}-title`}
+      className="panel grain relative isolate overflow-hidden bg-night-raised px-4 py-4 md:px-6 md:py-5"
+    >
+      <Halftone
+        color={`color-mix(in srgb, ${safe ? 'var(--color-lime)' : 'var(--color-coral)'} 40%, transparent)`}
+        className="top-[58%] left-[52%]"
+        style={{ '--hx': '70%', '--hy': '45%' } as React.CSSProperties}
+      />
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h2 id={`${id}-title`} className="text-[1.15rem] font-extrabold tracking-[-0.02em]">
+        <h2 id={`${id}-title`} className="poster text-[1.375rem] md:text-[1.5rem]">
           What if I skip…
         </h2>
-        <p className="text-[0.85rem] font-semibold text-snow-muted tabular-nums">
-          {skips} of {remaining} left
+        <p className="mono-label text-snow-faint">
+          Skipping {skips} of {remaining}
         </p>
       </div>
 
       <div className="mt-5 flex items-end justify-between gap-4">
-        <p className="text-[0.85rem] leading-snug text-snow-muted">
-          You would finish at
+        <p className="text-[0.875rem] leading-snug text-snow-muted">
+          You'd finish at
           <span
             className={cn(
-              'figure mt-1 flex items-baseline text-[3.4rem] transition-colors duration-200',
+              'figure mt-1.5 flex items-baseline text-[4.2rem] transition-colors duration-200',
               safe ? 'text-lime' : 'text-coral'
             )}
           >
@@ -67,7 +76,7 @@ export function WhatIf({
         </p>
         <p
           className={cn(
-            'mb-2 max-w-[11rem] text-right text-[0.82rem] leading-snug font-semibold',
+            'mb-2 max-w-[11rem] text-right text-[0.8125rem] leading-snug font-semibold',
             safe ? 'text-lime' : 'text-coral'
           )}
           aria-live="polite"
@@ -76,7 +85,7 @@ export function WhatIf({
             ? `${target}% is out of reach. Every class you attend still lifts the final figure.`
             : safe
               ? `Still at ${target}% or above.`
-              : `Below ${target}%. That is ${over} ${over === 1 ? 'skip' : 'skips'} too many.`}
+              : `${over} ${over === 1 ? 'skip' : 'skips'} too many. You'd fall below ${target}%.`}
         </p>
       </div>
 
@@ -85,8 +94,8 @@ export function WhatIf({
         {canSkip !== null && canSkip < remaining ? (
           <span
             aria-hidden
-            className="absolute -top-1.5 h-6 w-[2px] bg-snow/60"
-            style={{ left: `calc(${mark}% + ${(0.5 - mark / 100) * 1.5}rem - 1px)` }}
+            className="absolute -top-1 h-[1.5rem] w-[2px] rounded-full bg-snow/50"
+            style={{ left: `calc(${mark}% + ${(0.5 - mark / 100) * 1.75}rem - 1px)` }}
           />
         ) : null}
         <input
@@ -112,14 +121,16 @@ export function WhatIf({
             onClick={() => onChange(value)}
             aria-pressed={skips === value}
             className={cn(
-              'h-9 border-2 px-3 text-[0.78rem] font-bold transition-colors duration-150',
+              'h-9 rounded-full border-[1.5px] px-3.5 text-[0.8125rem] font-semibold transition-[background-color,color,border-color,scale] duration-150 active:scale-[0.97]',
               skips === value
                 ? 'border-snow bg-snow text-night'
                 : 'border-night-line text-snow-muted hover:border-snow-faint hover:text-snow'
             )}
           >
-            {label}
-            {label === 'Most I can' ? ` (${value})` : ''}
+            <span className={cn(skips === value && 'pixel-label')}>
+              {label}
+              {label === 'Max' ? ` (${value})` : ''}
+            </span>
           </button>
         ))}
       </div>

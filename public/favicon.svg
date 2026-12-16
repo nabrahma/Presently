@@ -1,7 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60" role="img" aria-label="Presently">
-  <rect width="60" height="60" rx="13" fill="#0c0c0d"/>
-  <g transform="translate(6 6) scale(3)" shape-rendering="crispEdges">
-    <path fill="#abfb58" d="M5 0h6v1h2v1h1v1h1v2h1v6h-1v2h-1v1h-1v1h-2v1H5v-1H3v-1H2v-1H1v-2H0V5h1V3h1V2h1V1h2Z" />
-    <path fill="#0c0c0d" d="M3 7h2v1h1v1h1V8h1V7h1V6h1V5h1V4h2v3h-1v1h-1v1h-1v1H9v1H8v1H6v-1H5v-1H4V9H3Z" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" role="img" aria-label="Presently">
+  <rect width="24" height="24" rx="7" fill="#c6f135"/>
+  <g fill="#000">
+    <g opacity="0.16">
+      <circle cx="4.6" cy="4.6" r=".42"/><circle cx="7.07" cy="4.6" r=".42"/><circle cx="9.54" cy="4.6" r=".42"/><circle cx="12.01" cy="4.6" r=".42"/><circle cx="14.48" cy="4.6" r=".42"/><circle cx="16.95" cy="4.6" r=".42"/><circle cx="19.42" cy="4.6" r=".42"/>
+      <circle cx="4.6" cy="7.07" r=".42"/><circle cx="7.07" cy="7.07" r=".42"/><circle cx="9.54" cy="7.07" r=".42"/><circle cx="12.01" cy="7.07" r=".42"/><circle cx="14.48" cy="7.07" r=".42"/><circle cx="16.95" cy="7.07" r=".42"/>
+      <circle cx="4.6" cy="9.54" r=".42"/><circle cx="7.07" cy="9.54" r=".42"/><circle cx="9.54" cy="9.54" r=".42"/><circle cx="12.01" cy="9.54" r=".42"/><circle cx="14.48" cy="9.54" r=".42"/><circle cx="19.42" cy="9.54" r=".42"/>
+      <circle cx="7.07" cy="12.01" r=".42"/><circle cx="9.54" cy="12.01" r=".42"/><circle cx="12.01" cy="12.01" r=".42"/><circle cx="16.95" cy="12.01" r=".42"/><circle cx="19.42" cy="12.01" r=".42"/>
+      <circle cx="4.6" cy="14.48" r=".42"/><circle cx="9.54" cy="14.48" r=".42"/><circle cx="14.48" cy="14.48" r=".42"/><circle cx="16.95" cy="14.48" r=".42"/><circle cx="19.42" cy="14.48" r=".42"/>
+      <circle cx="4.6" cy="16.95" r=".42"/><circle cx="7.07" cy="16.95" r=".42"/><circle cx="12.01" cy="16.95" r=".42"/><circle cx="14.48" cy="16.95" r=".42"/><circle cx="16.95" cy="16.95" r=".42"/><circle cx="19.42" cy="16.95" r=".42"/>
+      <circle cx="4.6" cy="19.42" r=".42"/><circle cx="7.07" cy="19.42" r=".42"/><circle cx="9.54" cy="19.42" r=".42"/><circle cx="12.01" cy="19.42" r=".42"/><circle cx="14.48" cy="19.42" r=".42"/><circle cx="16.95" cy="19.42" r=".42"/><circle cx="19.42" cy="19.42" r=".42"/>
+    </g>
+    <circle cx="19.42" cy="7.07" r="1.08"/><circle cx="16.95" cy="9.54" r="1.08"/><circle cx="4.6" cy="12.01" r="1.08"/><circle cx="14.48" cy="12.01" r="1.08"/><circle cx="7.07" cy="14.48" r="1.08"/><circle cx="12.01" cy="14.48" r="1.08"/><circle cx="9.54" cy="16.95" r="1.08"/>
   </g>
 </svg>

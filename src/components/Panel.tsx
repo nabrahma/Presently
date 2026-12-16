@@ -5,8 +5,8 @@ import { cn } from '../lib/cn'
 /* Paper                                                                       */
 /* -------------------------------------------------------------------------- */
 
-export function Paper({ children }: { children: ReactNode }) {
-  return <div className="paper pixel-panel px-5 py-6 md:p-7">{children}</div>
+export function Paper({ children, className }: { children: ReactNode; className?: string }) {
+  return <div className={cn('paper panel px-5 py-6 md:p-7', className)}>{children}</div>
 }
 
 export function TabButton({
@@ -29,8 +29,8 @@ export function TabButton({
       title={label}
       onClick={onClick}
       className={cn(
-        'keycap flex h-11 items-center justify-center gap-1.5 text-night hover:brightness-95',
-        wide ? 'px-2 min-[375px]:px-3 text-xs min-[375px]:text-[0.86rem] font-bold tracking-[-0.01em]' : 'w-11',
+        'keycap flex h-11 items-center justify-center gap-1.5 border-transparent text-night hover:brightness-95',
+        wide ? 'px-2 min-[375px]:px-3 text-xs min-[375px]:text-[0.875rem] font-bold tracking-[-0.01em]' : 'w-11',
         tone === 'lime' ? 'bg-lime' : 'bg-snow'
       )}
     >
@@ -94,8 +94,8 @@ export function StatRow({
         >
           <p
             className={cn(
-              'text-[clamp(0.68rem,3.6cqi,0.86rem)] leading-tight font-medium [overflow-wrap:anywhere]',
-              night ? 'text-snow-muted' : 'text-ink-muted'
+              'mono-label [overflow-wrap:anywhere]',
+              night ? 'text-snow-faint' : 'text-ink-faint'
             )}
           >
             {item.label}
@@ -103,7 +103,7 @@ export function StatRow({
           <p
             className={cn(
               'figure mt-2 flex flex-wrap items-baseline gap-1 [overflow-wrap:anywhere]',
-              size === 'lg' ? 'text-[min(11cqi,2.8rem)]' : 'text-[min(10cqi,2.6rem)]',
+              size === 'lg' ? 'text-[min(14cqi,3.6rem)]' : 'text-[min(13cqi,3.1rem)]',
               figureTone(item.tone ?? 'default', night)
             )}
           >
@@ -122,7 +122,7 @@ export function StatRow({
           {item.note ? (
             <p
               className={cn(
-                'mt-1.5 text-[0.72rem] [overflow-wrap:anywhere] font-semibold',
+                'mt-1.5 text-[0.75rem] [overflow-wrap:anywhere] font-semibold',
                 night ? 'text-snow-faint' : 'text-ink-faint'
               )}
             >
@@ -192,7 +192,7 @@ export function SectionHead({
 }) {
   return (
     <div className={cn('mb-1 flex items-end justify-between gap-3 border-b border-line pb-3', className)}>
-      <h2 className="poster text-[1.35rem] md:text-[1.6rem]">{label}</h2>
+      <h2 className="poster text-[1.375rem] md:text-[1.5rem]">{label}</h2>
       {action}
     </div>
   )
@@ -204,7 +204,7 @@ export function HeadAction({ children, onClick }: { children: ReactNode; onClick
     <button
       type="button"
       onClick={onClick}
-      className="keycap inline-flex h-10 items-center gap-1.5 px-3.5 text-[0.78rem] font-semibold active:opacity-60"
+      className="keycap inline-flex h-10 items-center gap-1.5 px-4 text-[0.8125rem] font-semibold"
     >
       {children}
     </button>
