@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type WheelEvent } from 'react'
+import { motion } from 'motion/react'
 import { addMonths, format, isSameMonth, startOfMonth, subMonths } from 'date-fns'
 import { CalendarOff, ChevronLeft, ChevronRight } from '../components/Icons'
 import { Empty } from '../components/Empty'
@@ -15,7 +16,7 @@ import { useStore } from '../lib/store'
 import { dayStatus } from '../lib/term'
 import { useMediaQuery } from '../lib/useMediaQuery'
 import { useTodayKey } from '../lib/useTodayKey'
-import { SUBJECT_TYPE_LABELS, type AttendanceStatus, type Term } from '../types'
+import { SUBJECT_TYPE_LABELS, type AttendanceStatus, type Subject, type Term } from '../types'
 
 const NO_TERMS: Term[] = []
 
@@ -58,45 +59,12 @@ export function Calendar() {
   const atCurrentMonth = isSameMonth(month, keyToDate(today))
   const kept = [...marks].filter(([key, mark]) => key.startsWith(dateKey(month).slice(0, 7)) && mark === 'present').length
 
-  const recap = (
-    <aside aria-labelledby="recap" className="panel flex flex-col bg-night-raised px-4 pt-4 pb-4 md:px-6 md:pt-5 lg:min-h-[11.5rem] lg:flex-[0_1000_auto] lg:overflow-hidden">
-      <div className="flex items-center justify-between gap-3">
-        <h2 id="recap" className="poster text-[1.375rem] md:text-[1.5rem]">
-          {format(month, 'MMMM')} recap
-        </h2>
-        <span className="mono-label text-snow-faint">{kept} {kept === 1 ? 'day' : 'days'} kept</span>
-      </div>
-      <StatRow
-        surface="night"
-        className="mt-4 shrink-0"
-        items={[
-          { label: 'Present', value: String(totals.present), tone: 'good' },
-          { label: 'Absent', value: String(totals.absent), tone: totals.absent ? 'bad' : 'default' },
-          { label: 'Off', value: String(totals.cancelled + totals.holiday) }
-        ]}
-      />
-      {bySubject.size > 0 ? (
-        <ul className="scroll-region scroll-fade mt-4 min-h-0 space-y-2.5 border-t border-night-line pt-4">
-          {subjects.map((subject) => {
-            const row = bySubject.get(subject.id)
-            if (!row) return null
-            return (
-              <li className="flex items-center gap-2.5 text-[0.875rem] font-semibold" key={subject.id}>
-                <RouteBullet subject={subject} size="sm" />
-                <span className="truncate">{subject.name}</span>
-                <span className="ml-auto shrink-0 font-mono text-[0.8125rem] text-snow-muted">
-                  {row.attended} / {row.held}
-                </span>
-              </li>
-            )
-          })}
-        </ul>
-      ) : null}
-      <p className="mt-auto shrink-0 pt-4 text-[0.8125rem] text-snow-faint [@media(max-height:760px)]:hidden">
-        Holidays and cancelled classes never count against you.
-      </p>
-    </aside>
-  )
+  const rows = subjects.flatMap((subject) => {
+    const row = bySubject.get(subject.id)
+    return row ? [{ subject, ...row }] : []
+  })
+
+  const recap = <Recap month={month} kept={kept} totals={totals} rows={rows} paged={wide} />
 
   return (
     <div className="flex flex-1 flex-col">
@@ -228,6 +196,179 @@ export function Calendar() {
   )
 }
 
+type RecapRow = { subject: Subject; attended: number; held: number }
+
+/**
+ * The month in figures, then by subject. On a phone the two sit one above
+ * the other. On a desktop they are two pages of one card, side by side on a
+ * track: the totals by default, the subject list a tap or a sideways swipe
+ * away, with the card's whole height to itself, so no subject is ever
+ * squeezed out of sight however many there are.
+ */
+function Recap({
+  month,
+  kept,
+  totals,
+  rows,
+  paged
+}: {
+  month: Date
+  kept: number
+  totals: { present: number; absent: number; cancelled: number; holiday: number }
+  rows: RecapRow[]
+  paged: boolean
+}) {
+  const [page, setPage] = useState<'totals' | 'subjects'>('totals')
+  const pager = paged && rows.length > 0
+  const showing = pager ? page : 'totals'
+
+  const keptLabel = (
+    <span className="mono-label text-snow-faint">
+      {kept} {kept === 1 ? 'day' : 'days'} kept
+    </span>
+  )
+  const figures = (
+    <StatRow
+      surface="night"
+      className="shrink-0"
+      items={[
+        { label: 'Present', value: String(totals.present), tone: 'good' },
+        { label: 'Absent', value: String(totals.absent), tone: totals.absent ? 'bad' : 'default' },
+        { label: 'Off', value: String(totals.cancelled + totals.holiday) }
+      ]}
+    />
+  )
+  const footnote = (
+    <p className="shrink-0 text-[0.8125rem] text-snow-faint">Holidays and cancelled classes never count against you.</p>
+  )
+  const list = (border: boolean) => (
+    <ul
+      className={cn(
+        'scroll-region scroll-fade min-h-0 space-y-2.5',
+        border && 'border-t border-night-line pt-4'
+      )}
+    >
+      {rows.map(({ subject, attended, held }) => (
+        <li className="flex items-center gap-2.5 text-[0.875rem] font-semibold" key={subject.id}>
+          <RouteBullet subject={subject} size="sm" />
+          <span className="truncate">{subject.name}</span>
+          <span className="ml-auto shrink-0 font-mono text-[0.8125rem] text-snow-muted">
+            {attended} / {held}
+          </span>
+        </li>
+      ))}
+    </ul>
+  )
+
+  // A two-finger swipe on a trackpad turns the page, as it would in a native app.
+  const onWheel = (event: WheelEvent) => {
+    if (!pager || Math.abs(event.deltaX) < 24 || Math.abs(event.deltaX) < Math.abs(event.deltaY) * 1.5) return
+    setPage(event.deltaX > 0 ? 'subjects' : 'totals')
+  }
+
+  if (!pager) {
+    return (
+      <aside aria-labelledby="recap" className="panel flex flex-col bg-night-raised px-4 pt-4 pb-4 md:px-6 md:pt-5">
+        <div className="flex items-center justify-between gap-3">
+          <h2 id="recap" className="poster text-[1.375rem] md:text-[1.5rem]">
+            {format(month, 'MMMM')} recap
+          </h2>
+          {keptLabel}
+        </div>
+        <div className="mt-4">{figures}</div>
+        {rows.length > 0 ? <div className="mt-4">{list(true)}</div> : null}
+        <div className="mt-auto pt-4">{footnote}</div>
+      </aside>
+    )
+  }
+
+  return (
+    <aside
+      aria-labelledby="recap"
+      onWheel={onWheel}
+      className="panel flex min-h-[13.25rem] flex-[1_1000_auto] [@media(max-height:760px)]:min-h-[11.5rem] flex-col overflow-hidden bg-night-raised px-6 pt-5 pb-4"
+    >
+      <div className="flex items-center justify-between gap-3">
+        <h2 id="recap" className="poster text-[1.5rem]">
+          {format(month, 'MMMM')} recap
+        </h2>
+        <div role="tablist" aria-label="Recap view" className="flex shrink-0 rounded-full bg-night p-0.5">
+          {(
+            [
+              ['totals', 'Totals'],
+              ['subjects', 'Subjects']
+            ] as const
+          ).map(([key, label]) => (
+            <button
+              key={key}
+              role="tab"
+              type="button"
+              id={`recap-tab-${key}`}
+              aria-selected={showing === key}
+              aria-controls={`recap-page-${key}`}
+              onClick={() => setPage(key)}
+              onKeyDown={(event) => {
+                if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+                  const next = event.key === 'ArrowRight' ? 'subjects' : 'totals'
+                  setPage(next)
+                  document.getElementById(`recap-tab-${next}`)?.focus()
+                }
+              }}
+              tabIndex={showing === key ? 0 : -1}
+              className={cn(
+                'relative h-8 rounded-full px-3.5 text-[0.75rem] font-semibold transition-colors duration-150',
+                showing === key ? 'text-night' : 'text-snow-muted hover:text-snow'
+              )}
+            >
+              {showing === key ? (
+                <motion.span
+                  layoutId="recap-page"
+                  className="absolute inset-0 rounded-full bg-snow"
+                  transition={{ type: 'spring', duration: 0.4, bounce: 0 }}
+                />
+              ) : null}
+              <span className={cn('relative', showing === key && 'pixel-label')}>{label}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Two pages on one track; the card is the window onto it. */}
+      <div className="relative -mx-6 mt-4 min-h-0 flex-1 overflow-hidden">
+        <motion.div
+          className="flex h-full w-[200%]"
+          initial={false}
+          animate={{ x: showing === 'totals' ? '0%' : '-50%' }}
+          transition={{ type: 'spring', duration: 0.5, bounce: 0 }}
+        >
+          <div
+            id="recap-page-totals"
+            role="tabpanel"
+            aria-labelledby="recap-tab-totals"
+            inert={showing !== 'totals'}
+            className="flex h-full w-1/2 min-w-0 flex-col overflow-hidden px-6"
+          >
+            {figures}
+            <div className="mt-auto flex items-end justify-between gap-4 pt-4 [@media(max-height:760px)]:hidden">
+              {footnote}
+              {keptLabel}
+            </div>
+          </div>
+          <div
+            id="recap-page-subjects"
+            role="tabpanel"
+            aria-labelledby="recap-tab-subjects"
+            inert={showing !== 'subjects'}
+            className="flex h-full w-1/2 min-w-0 flex-col px-6"
+          >
+            {list(true)}
+          </div>
+        </motion.div>
+      </div>
+    </aside>
+  )
+}
+
 /**
  * The day's flower, large, under its classes: what marking the day grows.
  * Until it is marked, a dotted outline of one waits in its place.
@@ -265,7 +406,7 @@ function DayHeading({ day, today, terms }: { day: string; today: string; terms: 
       <p className="mono-label text-ink-faint">
         {[day === today ? 'Today' : null, reason].filter(Boolean).join(' · ') || 'Selected day'}
       </p>
-      <h2 className="poster mt-1.5 text-[1.5rem] md:text-[1.9rem]">{format(keyToDate(day), 'EEEE d MMMM')}</h2>
+      <h2 className="poster mt-1.5 text-[1.5rem] md:text-[1.9rem] lg:[@media(max-height:760px)]:text-[1.5rem]">{format(keyToDate(day), 'EEEE d MMMM')}</h2>
     </div>
   )
 }
